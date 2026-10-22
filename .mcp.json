@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "gemara": {
+      "command": "bun",
+      "args": ["run", "mcp"]
+    }
+  }
+}

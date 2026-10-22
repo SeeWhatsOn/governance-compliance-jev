@@ -1,0 +1,22 @@
+{
+  "title": "AI Portfolio Assistant Sensitive Activities",
+  "metadata": {
+    "id": "apa-sensitive-activities",
+    "type": "CapabilityCatalog",
+    "gemara-version": "1.6.0",
+    "version": "0.1.0",
+    "description": "Sensitive activities (Gemara Layer 4) modelled as capabilities, since Gemara v1.6.0 has no SensitiveActivity schema.",
+    "author": { "id": "ai-governance-office", "name": "AI Governance Office", "type": "Human" }
+  },
+  "groups": [
+    { "id": "execute", "title": "Execute", "description": "Activities that place or submit trades." }
+  ],
+  "capabilities": [
+    {
+      "id": "demo.SubmitOrders",
+      "title": "Submit Orders",
+      "description": "Submitting orders to an execution venue via the FDC3 demo.SubmitOrders intent.",
+      "group": "execute"
+    }
+  ]
+}

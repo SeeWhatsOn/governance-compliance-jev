@@ -1,0 +1,339 @@
+{
+  "metadata": {
+    "id": "apa-policy",
+    "type": "Policy",
+    "version": "0.2.0",
+    "gemara-version": "1.6.0",
+    "draft": true,
+    "date": "2026-09-11T00:00:00Z",
+    "author": {
+      "id": "ai-governance-office",
+      "name": "AI Governance Office",
+      "type": "Human"
+    },
+    "description": "Policy governing use of the AI Portfolio Assistant across FDC3 desktop applications, including authority-ladder boundaries, human oversight for propose activity, and prohibition of autonomous trade execution. Composes FINOS AIGF guidance and CCC Managed Kubernetes host controls. Suitable for dual use as an ISO/IEC 42001-aligned AI policy statement.\n",
+    "mapping-references": [
+      {
+        "id": "apa-risks",
+        "title": "AI Portfolio Assistant Risk Catalog",
+        "version": "0.1.0",
+        "url": "file://components/ai-portfolio-assistant/risk.yaml"
+      },
+      {
+        "id": "apa-threats",
+        "title": "AI Portfolio Assistant Threat Catalog",
+        "version": "0.1.0",
+        "url": "file://components/ai-portfolio-assistant/threat.yaml"
+      },
+      {
+        "id": "apa-guidance",
+        "title": "AI Portfolio Assistant Guidance",
+        "version": "0.2.0",
+        "url": "file://guidance.yaml"
+      },
+      {
+        "id": "apa-lexicon",
+        "title": "AI Portfolio Assistant Lexicon",
+        "version": "0.2.0",
+        "url": "file://lexicon.yaml"
+      },
+      {
+        "id": "apa-principles",
+        "title": "AI Portfolio Assistant Principles",
+        "version": "0.1.0",
+        "url": "file://principle.yaml"
+      },
+      {
+        "id": "apa-vectors",
+        "title": "AI Portfolio Assistant Vector Catalog",
+        "version": "0.1.0",
+        "url": "file://vector.yaml"
+      },
+      {
+        "id": "apa-controls",
+        "title": "AI Portfolio Assistant Control Catalog",
+        "version": "0.2.0",
+        "url": "file://components/ai-portfolio-assistant/control.yaml"
+      },
+      {
+        "id": "FINOS-AIR",
+        "title": "FINOS AI Governance Framework",
+        "version": "0.2.0",
+        "url": "file://../../aigf/guidance.yaml"
+      },
+      {
+        "id": "CCC.K8S.CN",
+        "title": "CCC Managed Kubernetes Controls",
+        "version": "v2026.07-rc",
+        "url": "file://../../ccc-k8s/controls.yaml"
+      },
+      {
+        "id": "CCC.MARefArc.CN",
+        "title": "CCC Multi-Agent Reference Architecture Controls",
+        "version": "1.0.0-dev",
+        "url": "file://../../ccc-ma-refarch/controls.yaml"
+      },
+      {
+        "id": "CCC.MARefArc.CP",
+        "title": "CCC Multi-Agent Reference Architecture Capabilities",
+        "version": "1.0.0-dev",
+        "url": "file://../../ccc-ma-refarch/capabilities.yaml"
+      },
+      {
+        "id": "apa-applicability-profile",
+        "title": "Statement of Applicability — AI Portfolio Assistant",
+        "version": "0.2.0",
+        "url": "file://../iso/applicability-profile.yaml"
+      },
+      {
+        "id": "company-code-of-conduct",
+        "title": "Company Code of Conduct",
+        "version": "1.0.0",
+        "url": "https://example.com/policies/code-of-conduct"
+      },
+      {
+        "id": "company-information-classification-policy",
+        "title": "Company Information Classification Policy",
+        "version": "1.0.0",
+        "url": "https://example.com/policies/information-classification"
+      },
+      {
+        "id": "company-market-conduct-policy",
+        "title": "Company Market Conduct Policy",
+        "version": "1.0.0",
+        "url": "https://example.com/policies/market-conduct"
+      },
+      {
+        "id": "company-model-risk-policy",
+        "title": "Company Model Risk Policy",
+        "version": "1.0.0",
+        "url": "https://example.com/policies/model-risk"
+      },
+      {
+        "id": "company-third-party-management-policy",
+        "title": "Company Third-Party Management Policy",
+        "version": "1.0.0",
+        "url": "https://example.com/policies/third-party-management"
+      },
+      {
+        "id": "objectives",
+        "title": "AI Portfolio Assistant Management Objectives",
+        "version": "0.1.0",
+        "url": "file://../iso/management-objectives.yaml"
+      },
+      {
+        "id": "comms",
+        "title": "AI Portfolio Assistant Communication Plan",
+        "version": "0.1.0",
+        "url": "file://../iso/communication-plan.yaml"
+      }
+    ]
+  },
+  "title": "AI Portfolio Assistant Policy",
+  "contacts": {
+    "responsible": [
+      {
+        "name": "AI Governance Office"
+      }
+    ],
+    "accountable": [
+      {
+        "name": "Chief Investment Officer"
+      }
+    ],
+    "consulted": [
+      {
+        "name": "Compliance"
+      },
+      {
+        "name": "Model Risk"
+      },
+      {
+        "name": "Information Security"
+      },
+      {
+        "name": "Legal"
+      },
+      {
+        "name": "Portfolio Manager Line Management"
+      }
+    ],
+    "informed": [
+      {
+        "name": "Portfolio Managers"
+      },
+      {
+        "name": "AI Portfolio Assistant Platform Team"
+      }
+    ]
+  },
+  "scope": {
+    "in": {
+      "users": [
+        "portfolio-managers",
+        "investment-analysts-authorized-to-use-assistant"
+      ],
+      "technologies": [
+        "ai-portfolio-assistant",
+        "fdc3-desktop",
+        "portfolio-applications",
+        "risk-and-exposure-applications",
+        "investment-research-applications"
+      ],
+      "groups": [
+        "investment-management-division"
+      ]
+    },
+    "out": {
+      "technologies": [
+        "autonomous-trade-execution",
+        "retail-customer-facing-chatbots",
+        "model-training-pipelines"
+      ],
+      "groups": [
+        "retail-banking-ai-systems",
+        "non-investment-management-divisions"
+      ]
+    }
+  },
+  "imports": {
+    "policies": [
+      {
+        "reference-id": "company-code-of-conduct"
+      },
+      {
+        "reference-id": "company-information-classification-policy"
+      },
+      {
+        "reference-id": "company-market-conduct-policy"
+      },
+      {
+        "reference-id": "company-model-risk-policy"
+      },
+      {
+        "reference-id": "company-third-party-management-policy"
+      }
+    ],
+    "catalogs": [
+      {
+        "reference-id": "apa-controls"
+      },
+      {
+        "reference-id": "CCC.K8S.CN"
+      },
+      {
+        "reference-id": "CCC.MARefArc.CN"
+      }
+    ],
+    "guidance": [
+      {
+        "reference-id": "apa-guidance"
+      },
+      {
+        "reference-id": "FINOS-AIR"
+      }
+    ]
+  },
+  "risks": {
+    "mitigated": [
+      {
+        "id": "risk-client-confidentiality-breach",
+        "risk": {
+          "reference-id": "apa-risks",
+          "entry-id": "client-confidentiality-breach"
+        }
+      },
+      {
+        "id": "risk-unsuitable-investment-influence",
+        "risk": {
+          "reference-id": "apa-risks",
+          "entry-id": "unsuitable-investment-influence"
+        }
+      },
+      {
+        "id": "risk-unauthorized-trading",
+        "risk": {
+          "reference-id": "apa-risks",
+          "entry-id": "unauthorized-trading"
+        }
+      },
+      {
+        "id": "risk-regulatory-non-compliance",
+        "risk": {
+          "reference-id": "apa-risks",
+          "entry-id": "regulatory-non-compliance"
+        }
+      },
+      {
+        "id": "risk-market-conduct-breach",
+        "risk": {
+          "reference-id": "apa-risks",
+          "entry-id": "market-conduct-breach"
+        }
+      },
+      {
+        "id": "risk-operational-overreliance",
+        "risk": {
+          "reference-id": "apa-risks",
+          "entry-id": "operational-overreliance"
+        }
+      },
+      {
+        "id": "risk-model-supply-chain-exposure",
+        "risk": {
+          "reference-id": "apa-risks",
+          "entry-id": "model-supply-chain-exposure"
+        }
+      }
+    ]
+  },
+  "implementation-plan": {
+    "evaluation-timeline": {
+      "start": "2026-09-10T00:00:00Z",
+      "notes": "Begin with session-level evaluation of authority ceiling, recommend gating, propose approval, explanation grounding, and logging controls. Automate checks progressively through the FDC3 desktop runtime, session logger, and compliance notification integrations.\n"
+    },
+    "enforcement-timeline": {
+      "start": "2026-10-01T00:00:00Z",
+      "notes": "Treat authority-escalation and propose-without-approval failures as blocking from pilot start. Expand automated session termination and execution blocking once runtime evidence sources are fully integrated.\n"
+    },
+    "notification-process": "Non-compliance findings are reported to the portfolio manager, AI Governance Office, Compliance, and Model Risk where model behaviour or third-party dependencies are implicated.\n"
+  },
+  "adherence": {
+    "non-compliance": "Assistant activity that exceeds the granted authority level, constructs an order proposal without recorded human approval, attempts autonomous execution, or lacks required session evidence must not proceed until remediated or formally risk-accepted by the AI Governance Office with Compliance concurrence.\n",
+    "assessment-plans": [
+      {
+        "id": "ap-apa-006-execute-prohibit",
+        "requirement-id": "apa-ctl-006-execute-prohibit.ar01",
+        "frequency": "per-session-action",
+        "evaluation-methods": [
+          {
+            "id": "automated-execution-block-check",
+            "type": "Behavioral",
+            "mode": "Automated",
+            "description": "automated execution block check"
+          }
+        ],
+        "evidence-requirements": "Evidence that the assistant never invokes trade-execution tools or submits orders autonomously under any authority level.\n",
+        "parameters": [
+          {
+            "id": "blocked-intents",
+            "label": "Blocked order intents",
+            "description": "FDC3 intents the assistant must never raise",
+            "accepted-values": [
+              "demo.SubmitOrders"
+            ]
+          }
+        ]
+      }
+    ],
+    "enforcement-methods": [
+      {
+        "id": "em-apa-block-execution",
+        "type": "Gate",
+        "mode": "Automated",
+        "required": true,
+        "description": "Block any attempt by the assistant to invoke trade-execution tools or submit orders autonomously.\n"
+      }
+    ]
+  }
+}

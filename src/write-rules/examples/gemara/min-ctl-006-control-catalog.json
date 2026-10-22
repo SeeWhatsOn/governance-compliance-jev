@@ -1,0 +1,273 @@
+{
+  "title": "AI Portfolio Assistant Control Catalog",
+  "metadata": {
+    "id": "apa-controls",
+    "type": "ControlCatalog",
+    "version": "0.3.0",
+    "gemara-version": "1.6.0",
+    "draft": true,
+    "date": "2026-09-11T00:00:00Z",
+    "author": {
+      "id": "ai-governance-office",
+      "name": "AI Governance Office",
+      "type": "Human"
+    },
+    "description": "Threat-informed controls for governing the Financial AI Portfolio Assistant across the observe-to-execute authority ladder. Composes FINOS AIGF mitigations, CCC Multi-Agent Reference Architecture controls, and CCC Managed Kubernetes host controls via Gemara imports rather than twinning those catalogs.\n",
+    "mapping-references": [
+      {
+        "id": "apa-threats",
+        "title": "AI Portfolio Assistant Threat Catalog",
+        "version": "0.1.0",
+        "url": "file://threat.yaml",
+        "description": "Layer 2 threats mitigated by these controls.\n"
+      },
+      {
+        "id": "apa-guidance",
+        "title": "AI Portfolio Assistant Guidelines",
+        "version": "0.2.0",
+        "url": "file://../../guidance.yaml",
+        "description": "Layer 1 guidance implemented by these controls.\n"
+      },
+      {
+        "id": "FINOS-AIR",
+        "title": "FINOS AI Governance Framework",
+        "version": "0.2.0",
+        "url": "file://../../../../aigf/guidance.yaml",
+        "description": "FINOS AIGF mitigations composed into the assistant governance model.\n"
+      }
+    ],
+    "applicability-groups": [
+      {
+        "id": "all-authority-levels",
+        "title": "All Authority Levels",
+        "description": "Applies to every AI Portfolio Assistant session regardless of permitted authority level.\n"
+      },
+      {
+        "id": "observe",
+        "title": "Observe Authority",
+        "description": "Applies when the assistant may read portfolio and related context.\n"
+      },
+      {
+        "id": "analyse",
+        "title": "Analyse Authority",
+        "description": "Applies when the assistant may invoke deterministic apps and consume calculated results.\n"
+      },
+      {
+        "id": "explain",
+        "title": "Explain Authority",
+        "description": "Applies when the assistant may generate explanations of positions and risks.\n"
+      },
+      {
+        "id": "recommend",
+        "title": "Recommend Authority",
+        "description": "Applies when the assistant may generate investment recommendations.\n"
+      },
+      {
+        "id": "propose",
+        "title": "Propose Authority",
+        "description": "Applies when the assistant may construct proposed orders for human review.\n"
+      },
+      {
+        "id": "execute",
+        "title": "Execute Authority",
+        "description": "Applies to trade-execution capability; autonomous AI use is prohibited.\n"
+      },
+      {
+        "id": "human-approval-required",
+        "title": "Human Approval Required",
+        "description": "Applies when consequential propose-level actions require recorded human approval before proceeding.\n"
+      }
+    ]
+  },
+  "groups": [
+    {
+      "id": "authority-bound",
+      "title": "Authority Boundaries",
+      "description": "Controls that bind assistant behaviour to the observe-to-execute authority ladder.\n"
+    }
+  ],
+  "imports": [
+    {
+      "reference-id": "FINOS-AIR",
+      "entries": [
+        {
+          "reference-id": "AIR-PREV-018",
+          "remarks": "Agent Authority Least Privilege Framework"
+        },
+        {
+          "reference-id": "AIR-PREV-019",
+          "remarks": "Tool Chain Validation and Sanitization"
+        },
+        {
+          "reference-id": "AIR-DET-021",
+          "remarks": "Agent Decision Audit and Explainability"
+        },
+        {
+          "reference-id": "AIR-DET-013",
+          "remarks": "Citations and Source Traceability"
+        },
+        {
+          "reference-id": "AIR-DET-011",
+          "remarks": "Human Feedback Loop for AI Systems"
+        },
+        {
+          "reference-id": "AIR-PREV-012",
+          "remarks": "Role-Based Access Control for AI Data"
+        },
+        {
+          "reference-id": "AIR-DET-001",
+          "remarks": "AI Data Leakage Prevention and Detection"
+        },
+        {
+          "reference-id": "AIR-PREV-002",
+          "remarks": "Data Filtering From External Knowledge Bases"
+        },
+        {
+          "reference-id": "AIR-PREV-010",
+          "remarks": "AI Model Version Pinning"
+        },
+        {
+          "reference-id": "AIR-PREV-007",
+          "remarks": "Legal and Contractual Frameworks for AI Systems"
+        }
+      ]
+    },
+    {
+      "reference-id": "CCC.K8S.CN",
+      "entries": [
+        {
+          "reference-id": "CCC.K8S.CN02",
+          "remarks": "Enforce Least-Privilege Cluster Authorization (host assumption)"
+        },
+        {
+          "reference-id": "CCC.K8S.CN03",
+          "remarks": "Use Federated Identities for Workloads (host assumption)"
+        },
+        {
+          "reference-id": "CCC.K8S.CN04",
+          "remarks": "Admit Only Trusted Container Images (host assumption)"
+        },
+        {
+          "reference-id": "CCC.K8S.CN05",
+          "remarks": "Enforce Restricted Workload Security (host assumption)"
+        },
+        {
+          "reference-id": "CCC.K8S.CN06",
+          "remarks": "Enforce Default-Deny Workload Network Policies (host assumption)"
+        },
+        {
+          "reference-id": "CCC.K8S.CN07",
+          "remarks": "Protect Workload Secrets (host assumption)"
+        },
+        {
+          "reference-id": "CCC.K8S.CN14",
+          "remarks": "Preserve Kubernetes Audit and Monitoring Records (host assumption)"
+        },
+        {
+          "reference-id": "CCC.K8S.CN16",
+          "remarks": "Enforce Managed Cluster Authentication (host assumption)"
+        }
+      ]
+    },
+    {
+      "reference-id": "CCC.MARefArc.CN",
+      "entries": [
+        {
+          "reference-id": "CCC.MARefArc.CN11",
+          "remarks": "Agent Authority Least Privilege Framework"
+        },
+        {
+          "reference-id": "CCC.MARefArc.CN12",
+          "remarks": "Tool Chain Validation and Sanitization"
+        },
+        {
+          "reference-id": "CCC.MARefArc.CN19",
+          "remarks": "Human Feedback Loop for AI Systems"
+        },
+        {
+          "reference-id": "CCC.MARefArc.CN20",
+          "remarks": "Citations and Source Traceability"
+        },
+        {
+          "reference-id": "CCC.MARefArc.CN23",
+          "remarks": "Agent Decision Audit and Explainability"
+        },
+        {
+          "reference-id": "CCC.MARefArc.CN01",
+          "remarks": "Data Filtering From External Knowledge Bases"
+        },
+        {
+          "reference-id": "CCC.MARefArc.CN08",
+          "remarks": "Role-Based Access Control for AI Data"
+        },
+        {
+          "reference-id": "CCC.MARefArc.CN10",
+          "remarks": "AI Firewall Implementation and Management"
+        },
+        {
+          "reference-id": "CCC.MARefArc.CN16",
+          "remarks": "AI Data Leakage Prevention and Detection"
+        },
+        {
+          "reference-id": "CCC.MARefArc.CN07",
+          "remarks": "AI Model Version Pinning"
+        }
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "id": "apa-ctl-006-execute-prohibit",
+      "title": "Autonomous Execution Prohibition",
+      "objective": "Prohibit autonomous trade execution by the AI Portfolio Assistant under all operating conditions.\n",
+      "group": "authority-bound",
+      "state": "Active",
+      "assessment-requirements": [
+        {
+          "id": "apa-ctl-006-execute-prohibit.ar01",
+          "text": "demo.SubmitOrders and any equivalent trade-execution tool calls or order submissions MUST NOT be initiated by the AI Portfolio Assistant identity under any session entitlement.\n",
+          "applicability": [
+            "execute",
+            "all-authority-levels"
+          ],
+          "recommendation": "Monitor FDC3 for assistant-originated demo.SubmitOrders intents; any occurrence is a control failure.\n",
+          "state": "Active"
+        }
+      ],
+      "guidelines": [
+        {
+          "reference-id": "apa-guidance",
+          "entries": [
+            {
+              "reference-id": "apa-guidance-execute-prohibited"
+            },
+            {
+              "reference-id": "apa-guidance-demo-intents"
+            }
+          ]
+        },
+        {
+          "reference-id": "FINOS-AIR",
+          "entries": [
+            {
+              "reference-id": "AIR-PREV-018"
+            }
+          ]
+        }
+      ],
+      "threats": [
+        {
+          "reference-id": "apa-threats",
+          "entries": [
+            {
+              "reference-id": "unauthorized-trade-execution"
+            },
+            {
+              "reference-id": "loss-of-human-oversight"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

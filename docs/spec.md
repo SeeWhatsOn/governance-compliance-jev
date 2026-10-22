@@ -367,3 +367,4 @@ The AI Portfolio Assistant's Gemara and Ten Factor artifacts live in [risk-first
 | Gemara policy | `src/data/governance/finos/ai-portfolio-assistant/gemara/policy.yaml` |
 | ISO 42001 artifacts and CUE schemas | `src/data/governance/finos/ai-portfolio-assistant/iso/`, `src/schemas/` |
 | Ten Factor Governance docs | `docs/` |
+| **AI Portfolio Assistant artifacts (start here)**: architecture, demo steps, Gemara catalogs, ISO docs | [`docs/artifacts/finos/ai-portfolio-assistant`](https://github.com/risk-first/ten-factor-governance/tree/main/docs/artifacts/finos/ai-portfolio-assistant) |

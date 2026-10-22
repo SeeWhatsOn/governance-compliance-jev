@@ -76,6 +76,10 @@ flowchart LR
 | Routing unknown activities | Yes, Clef picks a category (never approves on its own) |
 | The final decision | **No**, CEL always decides |
 
+## Related: AI Portfolio Assistant artifacts
+
+The governance artifacts this engine enforces (Gemara controls, policy, risks, ISO 42001 docs, architecture and demo steps) live in **[ten-factor-governance → ai-portfolio-assistant](https://github.com/risk-first/ten-factor-governance/tree/main/docs/artifacts/finos/ai-portfolio-assistant)**. Use them as the source of rules and test fixtures.
+
 ## Stack
 
 | Layer | Choice |

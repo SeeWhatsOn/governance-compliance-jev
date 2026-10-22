@@ -2,7 +2,7 @@
 
 A governance engine for AI agents on the trading desktop. Control owners write rules in plain English; the engine checks every agent action (an FDC3 activity) against those rules and answers **Approve**, **Review** or **Block**, with an audit trail for every decision.
 
-> **Status:** early build. See the [milestones](https://github.com/SeeWhatsOn/compliance-engine/milestones) for progress.
+> **Status:** early build. See the [milestones](https://github.com/SeeWhatsOn/compliance-engine/milestones) for progress and the [spec](docs/spec.md) for the full design.
 
 ## How it works
 
@@ -83,14 +83,15 @@ flowchart LR
 | Runtime, server, tests | [Bun](https://bun.com) (`Bun.serve`, `bun test`) |
 | Language | Strict TypeScript |
 | Storage | SQLite via `bun:sqlite` |
-| Rule language | [CEL](https://cel.dev) |
-| Governance format | Gemara (pinned version, see #14) |
+| Rule language | [CEL](https://cel.dev) via `@bufbuild/cel` |
+| Governance format | Gemara v1.6.0, validated with the official `cue` CLI |
 | Activity format | [FDC3](https://fdc3.finos.org) |
 | AI classifier | Clef (behind an adapter, faked in tests) |
 
 ## Quick start
 
 ```bash
+brew install cue   # Gemara schema validation
 bun install
 bun run index.ts   # start the engine
 bun test           # unit + integration tests
@@ -116,3 +117,4 @@ Planned layout, grouped by feature. Updated as code lands.
 | `src/rule-bundles/` | Ingest, converter and rule store |
 | `src/decisions/` | Router, Clef adapter, CEL evaluator, aggregator, evidence store |
 | `tests/e2e/` | End-to-end suite |
+| `docs/` | Spec and decision records (ADRs) |

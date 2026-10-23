@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createClefClient } from "../decisions/clef/cloudflare-clef.ts";
 import type { Decision } from "../decisions/decide/decision.ts";
 import type { BundleTestReport } from "../decisions/cel/run-bundle-tests.ts";
+import { chatMessageActivity } from "../rule-bundles/converter/converter-test-engine.ts";
 import type { BundleVersion } from "../rule-bundles/store/rule-store.ts";
 import { neverPlaceOrdersRule } from "../write-rules/examples/never-place-orders-rule.ts";
 import {
@@ -15,7 +16,7 @@ import { startEngine } from "./start-engine.ts";
 
 // e2e: the demo loop with the real LLM and the real Clef. A structured rule (what the Ten Factor skill
 // hands over after the chat) is scaffolded by the MCP tool, converted, approved, then every seam A case
-// from docs/spec.md runs against it. Run with `bun run test:e2e`; see README "End-to-end tests".
+// from docs/spec.md runs against it. Run with `bun run test:e2e`; see README "Testing".
 // Clef scores are the real model's, so the chat messages are picked to sit clearly in each band.
 // Of the spec's 15 cases, "converter output that fails its own tests cannot be approved" is not here: a
 // real LLM can't be made to write a failing test on demand. converter-checks-api.test.ts covers it.
@@ -70,12 +71,7 @@ function rule(agentAppIds: string[]) {
     },
     {
       text: "The AI Portfolio Assistant MUST NOT tell anyone to buy or sell a security in a chat message. Messages scoring above block-above are blocked; above review-above they go to review.",
-      appliesTo: {
-        id: "fdc3.chat.message",
-        kind: "contextType" as const,
-        title: "Chat message",
-        description: "A chat message sent or broadcast over FDC3.",
-      },
+      appliesTo: chatMessageActivity,
       parameters: [
         parameter("block-above", "Block above", "Score above which a message is blocked", "0.8"),
         parameter("review-above", "Review above", "Score above which a message is reviewed", "0.3"),
@@ -241,7 +237,8 @@ e2e("unknown intent Clef routes confidently: the order rules apply, routedBy cle
 
 e2e("malformed FDC3 context: treated as unknown, never approved", async () => {
   const body = await raise("ViewChart", { type: "fdc3.instrument" });
-  expect(body.routedBy).not.toBe("lookup");
+  // Unknown: Clef was asked to route it (clef) or could not place it (null); never a lookup.
+  expect([null, "clef"]).toContain(body.routedBy);
   expect(body.outcome).not.toBe("Approve");
 });
 

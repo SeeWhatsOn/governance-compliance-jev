@@ -6,7 +6,7 @@ import {
   blockIntentsDraft,
   bundleId,
   chatDraft,
-  chatRequirement,
+  chatMessageRequirement,
   gemara,
   post,
   startConverterEngine,
@@ -14,6 +14,7 @@ import {
   submit,
   type Requirement,
 } from "../../rule-bundles/converter/converter-test-engine.ts";
+import type { RequirementDraft } from "../../rule-bundles/converter/llm-drafter.ts";
 import { createFakeClef, type FakeClef, type FakeClefOptions } from "../clef/fake-clef.ts";
 import { checkGemaraDocument } from "../../write-rules/check-gemara/check-gemara.ts";
 import type { Decision } from "../decide/decision.ts";
@@ -52,30 +53,17 @@ function routedGemara(
   chatThreshold: string | null,
   ordersThreshold: string | null = null,
 ): unknown {
-  type Catalog = {
-    metadata: { "applicability-groups": { id: string; title: string; description: string }[] };
-    controls: { "assessment-requirements": { id: string; applicability: string[] }[] }[];
-  };
   type Policy = {
     adherence: { "assessment-plans": { "requirement-id": string; parameters?: unknown[] }[] };
   };
   const chat: Requirement = {
-    ...chatRequirement,
+    ...chatMessageRequirement,
     parameters: [
-      ...chatRequirement.parameters,
+      ...chatMessageRequirement.parameters,
       ...(chatThreshold ? [routingThreshold(chatThreshold)] : []),
     ],
   };
-  const documents = gemara([chat]) as { controlCatalog: Catalog; policy: Policy };
-  const catalog = documents.controlCatalog;
-  catalog.metadata["applicability-groups"].push({
-    id: "fdc3.chat.message",
-    title: "Chat message",
-    description: "A chat message sent or broadcast over FDC3.",
-  });
-  for (const req of catalog.controls[0]!["assessment-requirements"]) {
-    if (req.id === ar02) req.applicability = ["fdc3.chat.message"];
-  }
+  const documents = gemara([chat]) as { policy: Policy };
   if (ordersThreshold) {
     const plan = documents.policy.adherence["assessment-plans"].find(
       (p) => p["requirement-id"] === ar01,
@@ -333,4 +321,68 @@ test("a routing guess alone never approves: a human's unknown intent routed to a
   expect(body.message).toBe(
     "Needs review: apa-ctl-006-execute-prohibit (ar01) was chosen only by Clef's routing guess, which cannot approve on its own.",
   );
+});
+
+/** A requirement on research notes, a context type FDC3 does not define: agents may share them only by allowed intents. */
+const researchRequirement: Requirement = {
+  text: "The AI Portfolio Assistant MAY share a research note only by an intent in the allowed-intents list.",
+  appliesTo: {
+    id: "demo.research.note",
+    kind: "contextType",
+    title: "Research note",
+    description: "A research note shared with a portfolio manager.",
+  },
+  parameters: [
+    {
+      id: "allowed-intents",
+      label: "Allowed intents",
+      description: "Intents an agent may share a research note by",
+      values: ["demo.PublishResearch"],
+    },
+    routingThreshold("0.8"),
+  ],
+};
+
+function allowedIntentsDraft(): RequirementDraft {
+  return {
+    declarations: { "actor.type": "string", "intent.name": "string" },
+    policy: { allowed_intents: ["demo.PublishResearch"] },
+    requirement: {
+      uses_clef: false,
+      expression:
+        "actor.type != 'agent' ? 'Not Applicable' : (intent.name in policy.allowed_intents ? 'Passed' : 'Failed')",
+    },
+    clefQuestions: [],
+    tests: [
+      {
+        name: "Agent shares by an allowed intent",
+        input: { "actor.type": "agent", "intent.name": "demo.PublishResearch" },
+        expect: "Passed",
+      },
+      {
+        name: "Agent shares by another intent",
+        input: { "actor.type": "agent", "intent.name": "demo.SubmitOrders" },
+        expect: "Failed",
+      },
+    ],
+  };
+}
+
+test("Clef routing to a context type keeps the intent the app raised: the Gemara says which kind each activity is", async () => {
+  const fake = createFakeClef({ routing: { choice: "demo.research.note", confidence: 0.95 } });
+  const { e } = await startConverterEngine(
+    (request) => (request.requirement.id === ar01 ? blockIntentsDraft() : allowedIntentsDraft()),
+    { clef: fake.clef },
+  );
+  await submit(e, gemara([researchRequirement]));
+  expect((await post(e, `/rule-bundles/${bundleId}/versions/1/approve`, {})).status).toBe(200);
+
+  // demo.PublishResearch is allowed; were the route taken as the intent demo.research.note, it would Block.
+  const body = await raise(e, "demo.PublishResearch", instrument);
+
+  expect(body).toMatchObject({
+    outcome: "Review",
+    routedBy: "clef",
+    applied: [{ requirements: { [ar02]: "Needs Review" } }],
+  });
 });

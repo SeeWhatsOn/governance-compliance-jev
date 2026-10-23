@@ -117,15 +117,21 @@ export function routeByClef(
 export function routedActivity(activity: ActivityRequest, route: Route): ActivityRequest {
   if (!route.known || route.routedBy !== "clef") return activity;
   const chosen = route.clef?.choice;
-  if (chosen === undefined || isContextType(chosen, activity)) return activity;
+  if (chosen === undefined || isContextType(chosen, activity, route.matches)) return activity;
   if (activity.kind === "raiseIntent") return { ...activity, intent: chosen };
   const { sourceAppId, context, correlationId } = activity;
   return { kind: "raiseIntent", sourceAppId, intent: chosen, context, correlationId };
 }
 
-// Applicability ids are intent names or context types; Gemara does not say which, so a choice is taken as
-// a context type when FDC3 defines it as one or it is the activity's own context type.
-function isContextType(activityId: string, activity: ActivityRequest): boolean {
+// Applicability ids are intent names or context types. Scaffolded Gemara records which; for Gemara that
+// doesn't, a choice is taken as a context type when FDC3 defines it as one or it is the activity's own.
+function isContextType(
+  activityId: string,
+  activity: ActivityRequest,
+  matches: readonly RouteMatch[],
+): boolean {
+  const recorded = matches.map(({ rule }) => rule.activityKinds[activityId]).find(Boolean);
+  if (recorded) return recorded === "contextType";
   return (
     fdc3StandardContextTypes.has(activityId) ||
     fdc3ContextTypeOf(activity.context).type === activityId

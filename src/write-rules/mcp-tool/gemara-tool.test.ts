@@ -121,6 +121,49 @@ describe("scaffold_gemara_control tool", () => {
     }
   });
 
+  test("a requirement can apply to its own activity, recorded as an intent or a context type", async () => {
+    const mcp = await connect();
+    const orders = neverPlaceOrdersRule();
+    const chat = {
+      text: "The AI Portfolio Assistant MUST NOT tell anyone to place a trade in a chat message.",
+      appliesTo: {
+        id: "fdc3.chat.message",
+        kind: "contextType",
+        title: "Chat message",
+        description: "A chat message sent or broadcast over FDC3.",
+      },
+    };
+    const requirements = [...orders.control.requirements, chat];
+    const rule = { ...orders, control: { ...orders.control, requirements } };
+    const result = await mcp.callTool({ name: "scaffold_gemara_control", arguments: rule });
+
+    expect(result.isError).toBeFalsy();
+    const output = result.structuredContent as GemaraDocuments;
+    expect(output.controlCatalog).toMatchObject({
+      metadata: {
+        "applicability-groups": [{ id: "demo.SubmitOrders" }, { id: "fdc3.chat.message" }],
+      },
+      controls: [
+        {
+          "assessment-requirements": [
+            { applicability: ["demo.SubmitOrders"] },
+            { applicability: ["fdc3.chat.message"] },
+          ],
+        },
+      ],
+    });
+    // The capability's group says which kind of FDC3 activity it is, so the engine need not guess.
+    expect(output.sensitiveActivities).toMatchObject({
+      capabilities: [
+        { id: "demo.SubmitOrders", group: "fdc3-intents" },
+        { id: "fdc3.chat.message", group: "fdc3-context-types" },
+      ],
+    });
+    for (const doc of [output.controlCatalog, output.policy, output.sensitiveActivities]) {
+      expect(await checkGemaraDocument(doc)).toEqual([]);
+    }
+  });
+
   test("input that breaks a Gemara schema comes back as document + path + message", async () => {
     const mcp = await connect();
     const rule = neverPlaceOrdersRule();

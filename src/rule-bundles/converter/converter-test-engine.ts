@@ -4,7 +4,11 @@ import { z } from "zod";
 import type { Clef } from "../../decisions/clef/clef.ts";
 import { startTestEngine, type TestEngine } from "../../engine/start-test-engine.ts";
 import { neverPlaceOrdersRule } from "../../write-rules/examples/never-place-orders-rule.ts";
-import { buildGemara, structuredControlShape } from "../../write-rules/mcp-tool/build-gemara.ts";
+import {
+  buildGemara,
+  structuredControlShape,
+  type StructuredControl,
+} from "../../write-rules/mcp-tool/build-gemara.ts";
 import type { BundleSummary, BundleVersion } from "../store/rule-store.ts";
 import { createSqliteRuleStore } from "../store/sqlite-rule-store.ts";
 import { createGemaraConverter } from "./convert-gemara.ts";
@@ -56,6 +60,7 @@ export type Requirement = ReturnType<
   typeof neverPlaceOrdersRule
 >["control"]["requirements"][number] & {
   mode?: "Automated" | "Manual";
+  appliesTo?: StructuredControl["sensitiveActivity"];
 };
 
 /** "Never place orders" Gemara, optionally with extra requirements (ar02, ar03, ...). */
@@ -86,6 +91,20 @@ export const chatRequirement: Requirement = {
       values: ["0.3"],
     },
   ],
+};
+
+/** The FDC3 chat message context type, as a requirement's own activity. */
+export const chatMessageActivity: StructuredControl["sensitiveActivity"] = {
+  id: "fdc3.chat.message",
+  kind: "contextType",
+  title: "Chat message",
+  description: "A chat message sent or broadcast over FDC3.",
+};
+
+/** The chat requirement scaffolded to apply to chat messages rather than the order intents. */
+export const chatMessageRequirement: Requirement = {
+  ...chatRequirement,
+  appliesTo: chatMessageActivity,
 };
 
 /** A requirement a person has to check. */

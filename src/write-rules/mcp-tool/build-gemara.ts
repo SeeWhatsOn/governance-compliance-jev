@@ -9,15 +9,35 @@ const kebabId = z
     "use lower-case kebab-case, e.g. apa-ctl-006-execute-prohibit",
   );
 
+/** Whether an activity id is an FDC3 intent name or an FDC3 context type. */
+export const activityKinds = ["intent", "contextType"] as const;
+
+/** Which kind of FDC3 activity an id names. */
+export type ActivityKind = (typeof activityKinds)[number];
+
+// Gemara has no field for this, so the sensitive-activity catalog files each capability under one of these groups.
+/** The capability group that records each activity kind. */
+export const activityKindGroups: Record<ActivityKind, { id: string; title: string }> = {
+  intent: { id: "fdc3-intents", title: "FDC3 intents" },
+  contextType: { id: "fdc3-context-types", title: "FDC3 context types" },
+};
+
+const activityShape = z.object({
+  id: z
+    .string()
+    .min(1)
+    .describe("FDC3 intent name or context type, e.g. demo.SubmitOrders or fdc3.chat.message"),
+  kind: z
+    .enum(activityKinds)
+    .default("intent")
+    .describe("intent for a raised intent; contextType for a context sent or broadcast"),
+  title: z.string().min(1),
+  description: z.string().min(1),
+});
+
 /** Input shape for one structured rule, as the Ten Factor skill hands it over. */
 export const structuredControlShape = {
-  sensitiveActivity: z
-    .object({
-      id: z.string().min(1).describe("FDC3 intent or activity name, e.g. demo.SubmitOrders"),
-      title: z.string().min(1),
-      description: z.string().min(1),
-    })
-    .describe("The agent action this control governs"),
+  sensitiveActivity: activityShape.describe("The agent action this control governs"),
   owner: z
     .object({
       name: z.string().trim().min(1).describe("Named person or role accountable for the control"),
@@ -37,6 +57,12 @@ export const structuredControlShape = {
         z.object({
           text: z.string().min(1).describe("One testable requirement, e.g. 'X MUST NOT ...'"),
           recommendation: z.string().optional(),
+          appliesTo: activityShape
+            .optional()
+            .describe(
+              "The activity this requirement checks, when not the control's sensitive activity " +
+                "(e.g. a chat rule on fdc3.chat.message)",
+            ),
           mode: z
             .enum(["Automated", "Manual"])
             .default("Automated")
@@ -108,6 +134,12 @@ export function buildGemara(input: StructuredControl): GemaraDocuments {
     (_, i) => `ar${String(i + 1).padStart(2, "0")}`,
   );
   const requirementIds = requirementNumbers.map((number) => `${control.id}.${number}`);
+  // The control's sensitive activity first, then each other activity a requirement applies to, once each.
+  const activities = [
+    activity,
+    ...control.requirements.flatMap((req) => req.appliesTo ?? []),
+  ].filter((a, i, all) => all.findIndex((other) => other.id === a.id) === i);
+  const usedKinds = activityKinds.filter((kind) => activities.some((a) => a.kind === kind));
   const guidanceRefs = input.guidance.map(({ id, title, version, url }) => ({
     id,
     title,
@@ -115,7 +147,7 @@ export function buildGemara(input: StructuredControl): GemaraDocuments {
     url,
   }));
 
-  // Each requirement applies to the sensitive activity, so the router can match on it.
+  // Each requirement applies to its own activity or the control's, so the router can match on it.
   const controlCatalog = {
     title: control.title,
     metadata: {
@@ -126,9 +158,11 @@ export function buildGemara(input: StructuredControl): GemaraDocuments {
       author,
       draft: true,
       "mapping-references": guidanceRefs,
-      "applicability-groups": [
-        { id: activity.id, title: activity.title, description: activity.description },
-      ],
+      "applicability-groups": activities.map(({ id, title, description }) => ({
+        id,
+        title,
+        description,
+      })),
     },
     groups: [
       {
@@ -146,7 +180,7 @@ export function buildGemara(input: StructuredControl): GemaraDocuments {
         "assessment-requirements": control.requirements.map((req, i) => ({
           id: requirementIds[i]!,
           text: req.text,
-          applicability: [activity.id],
+          applicability: [(req.appliesTo ?? activity).id],
           ...(req.recommendation ? { recommendation: req.recommendation } : {}),
         })),
         guidelines: input.guidance.map((g) => ({
@@ -211,21 +245,16 @@ export function buildGemara(input: StructuredControl): GemaraDocuments {
       author,
       draft: true,
     },
-    groups: [
-      {
-        id: ids.activityGroup,
-        title: "Sensitive activities",
-        description: "Agent actions that need governing.",
-      },
-    ],
-    capabilities: [
-      {
-        id: activity.id,
-        title: activity.title,
-        description: activity.description,
-        group: ids.activityGroup,
-      },
-    ],
+    groups: usedKinds.map((kind) => ({
+      ...activityKindGroups[kind],
+      description: "Agent actions that need governing.",
+    })),
+    capabilities: activities.map(({ id, title, description, kind }) => ({
+      id,
+      title,
+      description,
+      group: activityKindGroups[kind].id,
+    })),
   };
 
   return { gemaraVersion: GEMARA_VERSION, controlCatalog, policy, sensitiveActivities };

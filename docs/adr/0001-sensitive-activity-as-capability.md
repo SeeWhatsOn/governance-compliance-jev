@@ -14,6 +14,7 @@ Gemara also has no per-control owner field, and CUE accepts any string as `gemar
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Sensitive activity      | A `#Capability` in a `CapabilityCatalog`. Capability `id` = the FDC3 intent name.                                         |
 | Link control → activity | Each assessment requirement's `applicability` is the activity id, declared in `metadata.applicability-groups`.            |
+| Intent or context type  | The capability's `group`: `fdc3-intents` or `fdc3-context-types`.                                                         |
 | Named owner             | One catalog and one policy per control. The owner is the catalog `metadata.author` and the policy `contacts.accountable`. |
 | Version pin             | Our schema check rejects any `gemara-version` other than `1.6.0`.                                                         |
 
@@ -32,4 +33,6 @@ flowchart LR
 ## Consequences
 
 - Anyone reading our output with plain Gemara tools sees a capability catalog, not a "sensitive activity" type.
+- A requirement may apply to a different activity from its control's (a chat rule under an orders control). Every activity the control's requirements name gets its own capability.
+- The engine reads the capability group to know whether Clef routed an unknown activity to an intent or a context type. Gemara without these groups falls back to a guess from FDC3's standard context types.
 - If Gemara adds a sensitive-activity schema, we switch the scaffolder and the ingest check to it.

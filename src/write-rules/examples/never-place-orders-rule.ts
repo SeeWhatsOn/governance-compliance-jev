@@ -6,6 +6,7 @@ export function neverPlaceOrdersRule() {
   return {
     sensitiveActivity: {
       id: "demo.SubmitOrders",
+      kind: "intent" as const,
       title: "Submit Orders",
       description:
         "Sending orders to an execution venue via the FDC3 demo.SubmitOrders intent. " +

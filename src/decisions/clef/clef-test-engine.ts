@@ -3,10 +3,9 @@ import type { TestEngine } from "../../engine/start-test-engine.ts";
 import type { RequirementDraft } from "../../rule-bundles/converter/llm-drafter.ts";
 import {
   ar01,
-  ar02,
   blockIntentsDraft,
   bundleId,
-  chatRequirement,
+  chatMessageRequirement,
   gemara,
   post,
   startConverterEngine,
@@ -99,24 +98,9 @@ export function twoQuestionChatDraft(): RequirementDraft {
   };
 }
 
-// The scaffold tool gives every requirement the control's one sensitive activity, so the test edits the Gemara.
 /** "Never place orders" Gemara whose chat requirement (ar02) applies to chat messages, not order intents. */
 export function chatGemara(): unknown {
-  type Catalog = {
-    metadata: { "applicability-groups": { id: string; title: string; description: string }[] };
-    controls: { "assessment-requirements": { id: string; applicability: string[] }[] }[];
-  };
-  const documents = gemara([chatRequirement]) as { controlCatalog: Catalog };
-  const catalog = documents.controlCatalog;
-  catalog.metadata["applicability-groups"].push({
-    id: "fdc3.chat.message",
-    title: "Chat message",
-    description: "A chat message sent or broadcast over FDC3.",
-  });
-  for (const req of catalog.controls[0]!["assessment-requirements"]) {
-    if (req.id === ar02) req.applicability = ["fdc3.chat.message"];
-  }
-  return documents;
+  return gemara([chatMessageRequirement]);
 }
 
 /** An engine with the chat rule live and the Clef fake set up as the test says. */

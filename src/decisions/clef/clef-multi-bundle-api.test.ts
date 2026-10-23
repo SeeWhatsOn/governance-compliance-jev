@@ -27,6 +27,7 @@ function adviceGemara(): unknown {
     ...rule,
     sensitiveActivity: {
       id: "fdc3.chat.message",
+      kind: "contextType",
       title: "Chat message",
       description: "A chat message sent over FDC3.",
     },

@@ -6,6 +6,11 @@ import {
 import type { GemaraSourceStore } from "../../rule-bundles/ingest/gemara-source-store.ts";
 import { isJsonObject, type JsonObject } from "../../rule-bundles/json-object.ts";
 import type { BundleVersion, RuleStore } from "../../rule-bundles/store/rule-store.ts";
+import {
+  activityKindGroups,
+  activityKinds,
+  type ActivityKind,
+} from "../../write-rules/mcp-tool/build-gemara.ts";
 
 /** A Gemara document a decision log points back to (its `metadata.id`, title and version). */
 export type GemaraDocumentRef = { id: string; title: string; version: string };
@@ -35,6 +40,8 @@ export type LiveRule = {
   agentAppIds: string[];
   /** What each activity id the bundle's Gemara describes means; Clef reads these to route unknowns. */
   activities: Record<string, string>;
+  /** Whether each activity id is an intent or a context type, where the Gemara records it. */
+  activityKinds: Record<string, ActivityKind>;
   catalog: GemaraDocumentRef;
   policy: GemaraDocumentRef;
 };
@@ -78,6 +85,7 @@ function withGemara(stored: BundleVersion, gemaraSources: GemaraSourceStore): Li
       requirements: {},
       agentAppIds: [],
       activities: {},
+      activityKinds: {},
       catalog: missing,
       policy: { ...missing, id: `${controlId}-policy` },
     };
@@ -101,6 +109,7 @@ function withGemara(stored: BundleVersion, gemaraSources: GemaraSourceStore): Li
     requirements,
     agentAppIds: reading.agentAppIds,
     activities: activityDescriptions(source.documents.controlCatalog, reading.sensitiveActivities),
+    activityKinds: kindsOf(source.documents.sensitiveActivities),
     catalog: documentRef(source.documents.controlCatalog),
     policy: documentRef(source.documents.policy),
   };
@@ -134,6 +143,19 @@ function activityDescriptions(
   for (const capability of capabilities)
     describe(capability.id, capability.title, capability.description);
   return described;
+}
+
+// The scaffolder files each sensitive activity under a group naming its kind; Gemara written by hand may not.
+function kindsOf(sensitiveActivities: JsonObject): Record<string, ActivityKind> {
+  const capabilities = Array.isArray(sensitiveActivities.capabilities)
+    ? sensitiveActivities.capabilities.filter(isJsonObject)
+    : [];
+  const kinds: Record<string, ActivityKind> = {};
+  for (const { id, group } of capabilities) {
+    const kind = activityKinds.find((k) => activityKindGroups[k].id === group);
+    if (typeof id === "string" && id.trim() && kind) kinds[id.trim()] = kind;
+  }
+  return kinds;
 }
 
 function documentRef(document: JsonObject): GemaraDocumentRef {

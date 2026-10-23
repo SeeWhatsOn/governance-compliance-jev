@@ -33,15 +33,21 @@ test("throws when ENGINE_ID is missing", () => {
 });
 
 test("throws when no API keys are set", () => {
-  expect(() => readEngineConfig({ ENGINE_ID: "desk-1", ENGINE_API_KEYS: " , " })).toThrow("ENGINE_API_KEYS");
+  expect(() => readEngineConfig({ ENGINE_ID: "desk-1", ENGINE_API_KEYS: " , " })).toThrow(
+    "ENGINE_API_KEYS",
+  );
 });
 
 test("throws when a key has no email, or an email has no key", () => {
   for (const keys of ["key-a", "owner@x.com:", ":key-a", "owner@x.com:key-a, key-b"]) {
-    expect(() => readEngineConfig({ ENGINE_ID: "desk-1", ENGINE_API_KEYS: keys })).toThrow("email:key");
+    expect(() => readEngineConfig({ ENGINE_ID: "desk-1", ENGINE_API_KEYS: keys })).toThrow(
+      "email:key",
+    );
   }
 });
 
 test("throws when PORT is not a number", () => {
-  expect(() => readEngineConfig({ ENGINE_ID: "desk-1", ENGINE_API_KEYS: "o@x.com:k", PORT: "abc" })).toThrow("PORT");
+  expect(() =>
+    readEngineConfig({ ENGINE_ID: "desk-1", ENGINE_API_KEYS: "o@x.com:k", PORT: "abc" }),
+  ).toThrow("PORT");
 });

@@ -1,6 +1,16 @@
 import { readGemaraControls } from "../converter/read-gemara-controls.ts";
-import { bundleIdFor, shortRequirementId, type BundleRequirement, type BundleTest } from "../rule-bundle.ts";
-import type { Conversion, ConvertedDraft, GemaraSubmission, RequirementSummary } from "./gemara-converter.ts";
+import {
+  bundleIdFor,
+  shortRequirementId,
+  type BundleRequirement,
+  type BundleTest,
+} from "../rule-bundle.ts";
+import type {
+  Conversion,
+  ConvertedDraft,
+  GemaraSubmission,
+  RequirementSummary,
+} from "./gemara-converter.ts";
 
 // Test-only converter: no LLM. Drafts one bundle per control, with an always-'Failed' expression
 // and one test per assessment requirement, so ingest tests can see what was stored.
@@ -15,7 +25,12 @@ export async function fakeGemaraConverter(gemara: GemaraSubmission): Promise<Con
     const tests: BundleTest[] = [];
     for (const { id } of control.requirements) {
       requirements[id] = { uses_clef: false, expression: "'Failed'" };
-      tests.push({ name: `${id} fake test`, req: shortRequirementId(id), input: {}, expect: "Failed" });
+      tests.push({
+        name: `${id} fake test`,
+        req: shortRequirementId(id),
+        input: {},
+        expect: "Failed",
+      });
       summaries.push({
         requirementId: id,
         controlId: control.id,

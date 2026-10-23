@@ -41,7 +41,9 @@ describe("evaluateRequirement", () => {
 
   test("an undeclared name fails even when a short-circuit would skip it", () => {
     const expression = "actor.type != 'agent' || actor.role == 'x' ? 'Not Applicable' : 'Failed'";
-    const outcome = evaluateRequirement(withExpression(expression), "r1", { "actor.type": "human" });
+    const outcome = evaluateRequirement(withExpression(expression), "r1", {
+      "actor.type": "human",
+    });
     expect(outcome).toEqual({ ok: false, error: 'r1: undeclared variable "actor.role"' });
   });
 
@@ -49,7 +51,10 @@ describe("evaluateRequirement", () => {
     const outcome = evaluateRequirement(apaRule006Bundle, "apa-ctl-006-execute-prohibit.ar01", {
       "actor.type": "agent",
     });
-    expect(outcome).toEqual({ ok: false, error: "apa-ctl-006-execute-prohibit.ar01: unresolved attribute" });
+    expect(outcome).toEqual({
+      ok: false,
+      error: "apa-ctl-006-execute-prohibit.ar01: unresolved attribute",
+    });
   });
 });
 

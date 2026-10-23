@@ -4,7 +4,10 @@ import { GEMARA_VERSION } from "../check-gemara/check-gemara";
 // Stable ids are lower-case kebab-case so they survive copying between systems.
 const kebabId = z
   .string()
-  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "use lower-case kebab-case, e.g. apa-ctl-006-execute-prohibit");
+  .regex(
+    /^[a-z0-9]+(-[a-z0-9]+)*$/,
+    "use lower-case kebab-case, e.g. apa-ctl-006-execute-prohibit",
+  );
 
 /** Input shape for one structured rule, as the Ten Factor skill hands it over. */
 export const structuredControlShape = {
@@ -48,7 +51,9 @@ export const structuredControlShape = {
               }),
             )
             .default([])
-            .describe("Thresholds and lists (order intents, review band); they go in policy, not rule logic"),
+            .describe(
+              "Thresholds and lists (order intents, review band); they go in policy, not rule logic",
+            ),
         }),
       )
       .min(1),
@@ -60,7 +65,10 @@ export const structuredControlShape = {
         title: z.string().min(1),
         version: z.string().min(1),
         url: z.string().min(1).describe("Link to the guidance or regulation"),
-        entries: z.array(z.string().min(1)).min(1).describe("Clause or entry ids within that source"),
+        entries: z
+          .array(z.string().min(1))
+          .min(1)
+          .describe("Clause or entry ids within that source"),
       }),
     )
     .min(1)
@@ -96,9 +104,16 @@ export function buildGemara(input: StructuredControl): GemaraDocuments {
   };
   const contact = { name: owner.name, ...(owner.email ? { email: owner.email } : {}) };
   // ar01, ar02, ...: the numbered suffix shared by each requirement and its assessment plan.
-  const requirementNumbers = control.requirements.map((_, i) => `ar${String(i + 1).padStart(2, "0")}`);
+  const requirementNumbers = control.requirements.map(
+    (_, i) => `ar${String(i + 1).padStart(2, "0")}`,
+  );
   const requirementIds = requirementNumbers.map((number) => `${control.id}.${number}`);
-  const guidanceRefs = input.guidance.map(({ id, title, version, url }) => ({ id, title, version, url }));
+  const guidanceRefs = input.guidance.map(({ id, title, version, url }) => ({
+    id,
+    title,
+    version,
+    url,
+  }));
 
   // Each requirement applies to the sensitive activity, so the router can match on it.
   const controlCatalog = {
@@ -115,7 +130,13 @@ export function buildGemara(input: StructuredControl): GemaraDocuments {
         { id: activity.id, title: activity.title, description: activity.description },
       ],
     },
-    groups: [{ id: ids.activityGroup, title: "Sensitive activities", description: "Controls on agent actions." }],
+    groups: [
+      {
+        id: ids.activityGroup,
+        title: "Sensitive activities",
+        description: "Controls on agent actions.",
+      },
+    ],
     controls: [
       {
         id: control.id,
@@ -190,9 +211,20 @@ export function buildGemara(input: StructuredControl): GemaraDocuments {
       author,
       draft: true,
     },
-    groups: [{ id: ids.activityGroup, title: "Sensitive activities", description: "Agent actions that need governing." }],
+    groups: [
+      {
+        id: ids.activityGroup,
+        title: "Sensitive activities",
+        description: "Agent actions that need governing.",
+      },
+    ],
     capabilities: [
-      { id: activity.id, title: activity.title, description: activity.description, group: ids.activityGroup },
+      {
+        id: activity.id,
+        title: activity.title,
+        description: activity.description,
+        group: ids.activityGroup,
+      },
     ],
   };
 
@@ -200,5 +232,10 @@ export function buildGemara(input: StructuredControl): GemaraDocuments {
 }
 
 function slugify(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "owner";
+  return (
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "owner"
+  );
 }

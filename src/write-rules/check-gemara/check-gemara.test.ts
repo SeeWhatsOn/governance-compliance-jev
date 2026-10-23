@@ -39,7 +39,9 @@ describe("checkGemaraDocument", () => {
 
   test("a guideline that names an undeclared mapping reference is rejected", async () => {
     const doc = await loadFixture("min-ctl-006-control-catalog.json");
-    doc.controls[0]!.guidelines = [{ "reference-id": "made-up", entries: [{ "reference-id": "x" }] }];
+    doc.controls[0]!.guidelines = [
+      { "reference-id": "made-up", entries: [{ "reference-id": "x" }] },
+    ];
     expect(await checkGemaraDocument(doc)).toEqual([
       {
         path: "controls.0.guidelines.0.reference-id",
@@ -79,7 +81,10 @@ describe("checkGemaraDocument", () => {
     const doc = await loadFixture("min-ctl-006-control-catalog.json");
     doc.controls[0]!.group = "nope";
     expect(await checkGemaraDocument(doc)).toEqual([
-      { path: "controls.0.group", message: '"nope" is not one of the declared ids: authority-bound' },
+      {
+        path: "controls.0.group",
+        message: '"nope" is not one of the declared ids: authority-bound',
+      },
     ]);
   });
 
@@ -90,7 +95,9 @@ describe("checkGemaraDocument", () => {
     expect(await checkGemaraDocument(doc)).toEqual([
       {
         path: "controls.0.assessment-requirements.0.applicability.1",
-        message: expect.stringMatching(/^"zzz" is not one of the declared ids: all-authority-levels, observe/),
+        message: expect.stringMatching(
+          /^"zzz" is not one of the declared ids: all-authority-levels, observe/,
+        ),
       },
     ]);
   });

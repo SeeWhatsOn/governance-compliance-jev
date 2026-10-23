@@ -6,7 +6,9 @@ import { z } from "zod";
 export type EngineConnection = { url: string; engineId: string; apiKey: string };
 
 /** The engine connection from env, or undefined when any part is missing. */
-export function readEngineConnection(env: Record<string, string | undefined>): EngineConnection | undefined {
+export function readEngineConnection(
+  env: Record<string, string | undefined>,
+): EngineConnection | undefined {
   const url = env.ENGINE_URL?.trim();
   const engineId = env.ENGINE_ID?.trim();
   const apiKey = env.ENGINE_API_KEY?.trim();
@@ -34,7 +36,10 @@ function errorResult(body: unknown): CallToolResult {
  * `ingestGemara` in-process: the MCP server is a separate stdio process, and going over HTTP
  * keeps one process owning the SQLite store and the converter, with the API key checked as usual.
  */
-export function registerSubmitGemaraTool(server: McpServer, engine: EngineConnection | undefined): void {
+export function registerSubmitGemaraTool(
+  server: McpServer,
+  engine: EngineConnection | undefined,
+): void {
   server.registerTool(
     "submit_gemara",
     {
@@ -49,22 +54,38 @@ export function registerSubmitGemaraTool(server: McpServer, engine: EngineConnec
   );
 }
 
-async function submitGemara(engine: EngineConnection | undefined, input: SubmitGemaraInput): Promise<CallToolResult> {
+async function submitGemara(
+  engine: EngineConnection | undefined,
+  input: SubmitGemaraInput,
+): Promise<CallToolResult> {
   if (!engine) {
-    return errorResult({ error: "No engine configured. Set ENGINE_URL, ENGINE_ID and ENGINE_API_KEY for the MCP server." });
+    return errorResult({
+      error:
+        "No engine configured. Set ENGINE_URL, ENGINE_ID and ENGINE_API_KEY for the MCP server.",
+    });
   }
   const { controlCatalog, policy, sensitiveActivities } = input;
   let res: Response;
   try {
-    res = await fetch(`${engine.url.replace(/\/$/, "")}/engines/${encodeURIComponent(engine.engineId)}/gemara`, {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${engine.apiKey}` },
-      body: JSON.stringify({ controlCatalog, policy, sensitiveActivities }),
-    });
+    res = await fetch(
+      `${engine.url.replace(/\/$/, "")}/engines/${encodeURIComponent(engine.engineId)}/gemara`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${engine.apiKey}` },
+        body: JSON.stringify({ controlCatalog, policy, sensitiveActivities }),
+      },
+    );
   } catch (error) {
-    return errorResult({ error: `Engine unreachable at ${engine.url}: ${error instanceof Error ? error.message : error}` });
+    return errorResult({
+      error: `Engine unreachable at ${engine.url}: ${error instanceof Error ? error.message : error}`,
+    });
   }
-  const body: unknown = await res.json().catch(() => ({ error: `Engine answered ${res.status} with no JSON` }));
+  const body: unknown = await res
+    .json()
+    .catch(() => ({ error: `Engine answered ${res.status} with no JSON` }));
   if (!res.ok || typeof body !== "object" || body === null) return errorResult(body);
-  return { content: [{ type: "text", text: JSON.stringify(body, null, 2) }], structuredContent: { ...body } };
+  return {
+    content: [{ type: "text", text: JSON.stringify(body, null, 2) }],
+    structuredContent: { ...body },
+  };
 }

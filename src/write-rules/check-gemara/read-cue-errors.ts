@@ -56,7 +56,9 @@ export function pointAtUserField(error: SchemaError, type: GemaraType): SchemaEr
       : k === undefined
         ? `${list}.${i}.applicability.${j}`
         : `${list}.${i}.assessment-requirements.${j}.applicability.${k}`;
-  const values = /^invalid value \[(.*)\] \(does not satisfy list\.Contains\((.*)\)\)$/.exec(error.message);
+  const values = /^invalid value \[(.*)\] \(does not satisfy list\.Contains\((.*)\)\)$/.exec(
+    error.message,
+  );
   if (!values) return { path, message: error.message };
   const declared = values[1]!.replaceAll('"', "").split(",").join(", ");
   return { path, message: `${values[2]} is not one of the declared ids: ${declared}` };

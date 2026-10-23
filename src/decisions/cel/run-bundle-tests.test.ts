@@ -32,7 +32,12 @@ describe("runBundleTests", () => {
       tests: [{ name: "Missing", req: "ar99", input: {}, expect: "Passed" }],
     };
     expect(runBundleTests(bundle)).toEqual([
-      { name: "Missing", passed: false, expected: "Passed", error: 'Bundle apa-rule-006 has no requirement "ar99"' },
+      {
+        name: "Missing",
+        passed: false,
+        expected: "Passed",
+        error: 'Bundle apa-rule-006 has no requirement "ar99"',
+      },
     ]);
   });
 });

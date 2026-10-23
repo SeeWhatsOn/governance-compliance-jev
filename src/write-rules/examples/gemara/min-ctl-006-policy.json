@@ -169,10 +169,7 @@
   },
   "scope": {
     "in": {
-      "users": [
-        "portfolio-managers",
-        "investment-analysts-authorized-to-use-assistant"
-      ],
+      "users": ["portfolio-managers", "investment-analysts-authorized-to-use-assistant"],
       "technologies": [
         "ai-portfolio-assistant",
         "fdc3-desktop",
@@ -180,9 +177,7 @@
         "risk-and-exposure-applications",
         "investment-research-applications"
       ],
-      "groups": [
-        "investment-management-division"
-      ]
+      "groups": ["investment-management-division"]
     },
     "out": {
       "technologies": [
@@ -190,10 +185,7 @@
         "retail-customer-facing-chatbots",
         "model-training-pipelines"
       ],
-      "groups": [
-        "retail-banking-ai-systems",
-        "non-investment-management-divisions"
-      ]
+      "groups": ["retail-banking-ai-systems", "non-investment-management-divisions"]
     }
   },
   "imports": {
@@ -319,9 +311,7 @@
             "id": "blocked-intents",
             "label": "Blocked order intents",
             "description": "FDC3 intents the assistant must never raise",
-            "accepted-values": [
-              "demo.SubmitOrders"
-            ]
+            "accepted-values": ["demo.SubmitOrders"]
           }
         ]
       }

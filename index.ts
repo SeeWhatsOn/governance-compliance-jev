@@ -14,12 +14,20 @@ const ruleStore = createSqliteRuleStore(db);
 // Without an Anthropic key there is no LLM, so ingest validates and answers 503.
 const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
 const convertGemara = apiKey
-  ? createGemaraConverter({ drafter: createClaudeDrafter({ apiKey, model: process.env.CONVERTER_MODEL?.trim() || undefined }), ruleStore })
+  ? createGemaraConverter({
+      drafter: createClaudeDrafter({
+        apiKey,
+        model: process.env.CONVERTER_MODEL?.trim() || undefined,
+      }),
+      ruleStore,
+    })
   : converterNeedsApiKey;
 const server = startEngine({
   config,
   deps: { db, ruleStore, gemaraSources: createGemaraSourceStore(db), convertGemara },
 });
 
-console.log(`Engine ${config.engineId} listening on ${server.url.origin}/engines/${config.engineId}`);
+console.log(
+  `Engine ${config.engineId} listening on ${server.url.origin}/engines/${config.engineId}`,
+);
 if (!apiKey) console.log("ANTHROPIC_API_KEY is not set: POST /gemara will answer 503");

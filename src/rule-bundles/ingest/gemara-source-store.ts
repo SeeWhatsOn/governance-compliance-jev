@@ -40,13 +40,18 @@ CREATE TRIGGER IF NOT EXISTS gemara_sources_no_delete BEFORE DELETE ON gemara_so
 type SourceRow = { source_id: number; documents: string; received_at: string };
 
 /** A Gemara source store on a bun:sqlite database. Creates its tables if missing. */
-export function createGemaraSourceStore(db: Database, now: () => Date = () => new Date()): GemaraSourceStore {
+export function createGemaraSourceStore(
+  db: Database,
+  now: () => Date = () => new Date(),
+): GemaraSourceStore {
   db.exec(schema);
 
   const insertSource = db.query<{ source_id: number }, [string, string]>(
     "INSERT INTO gemara_sources (documents, received_at) VALUES (?, ?) RETURNING source_id",
   );
-  const insertLink = db.query("INSERT INTO gemara_source_drafts (bundle_id, version, source_id) VALUES (?, ?, ?)");
+  const insertLink = db.query(
+    "INSERT INTO gemara_source_drafts (bundle_id, version, source_id) VALUES (?, ?, ?)",
+  );
   const sourceFor = db.query<SourceRow, [string, number]>(
     `SELECT s.source_id, s.documents, s.received_at FROM gemara_sources s
      JOIN gemara_source_drafts d ON d.source_id = s.source_id WHERE d.bundle_id = ? AND d.version = ?`,
@@ -63,7 +68,13 @@ export function createGemaraSourceStore(db: Database, now: () => Date = () => ne
   function sourceOf({ bundleId, version }: BundleVersionRef): GemaraSource | null {
     const row = sourceFor.get(bundleId, version);
     // Written by save from a checked submission, so the parse is trusted.
-    return row ? { sourceId: row.source_id, receivedAt: row.received_at, documents: JSON.parse(row.documents) } : null;
+    return row
+      ? {
+          sourceId: row.source_id,
+          receivedAt: row.received_at,
+          documents: JSON.parse(row.documents),
+        }
+      : null;
   }
 
   return { save, sourceOf };

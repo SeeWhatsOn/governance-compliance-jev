@@ -9,7 +9,9 @@ describe("compileBundle", () => {
   });
 
   test("an undeclared variable fails to compile, even behind a short-circuit", () => {
-    const bundle = withExpression("actor.type != 'agent' || actor.role == 'x' ? 'Passed' : 'Failed'");
+    const bundle = withExpression(
+      "actor.type != 'agent' || actor.role == 'x' ? 'Passed' : 'Failed'",
+    );
     expect(compileBundle(bundle)).toEqual([
       { requirementId: "r1", error: 'r1: undeclared variable "actor.role"' },
     ]);
@@ -23,7 +25,9 @@ describe("compileBundle", () => {
   });
 
   test("macro variables are not treated as undeclared", () => {
-    const bundle = withExpression("policy.order_intents.exists(i, i == intent.name) ? 'Failed' : 'Passed'");
+    const bundle = withExpression(
+      "policy.order_intents.exists(i, i == intent.name) ? 'Failed' : 'Passed'",
+    );
     expect(compileBundle(bundle)).toEqual([]);
   });
 

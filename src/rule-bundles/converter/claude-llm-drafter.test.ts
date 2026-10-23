@@ -14,9 +14,15 @@ const request: DraftRequest = {
 
 /** A drafter whose Claude API answers with `reply` as the model's JSON text. */
 function drafterReplying(reply: Record<string, unknown>) {
-  const body = { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(reply) }] };
+  const body = {
+    stop_reason: "end_turn",
+    content: [{ type: "text", text: JSON.stringify(reply) }],
+  };
   const stub = async () => Response.json(body);
-  return createClaudeDrafter({ apiKey: "test", fetch: Object.assign(stub, { preconnect: fetch.preconnect }) });
+  return createClaudeDrafter({
+    apiKey: "test",
+    fetch: Object.assign(stub, { preconnect: fetch.preconnect }),
+  });
 }
 
 const emptyDraft = {
@@ -30,9 +36,15 @@ const emptyDraft = {
 };
 
 test("a reply with a not-automatable reason comes back as not automatable", async () => {
-  const drafter = drafterReplying({ ...emptyDraft, not_automatable_reason: "Politeness needs a person to judge" });
+  const drafter = drafterReplying({
+    ...emptyDraft,
+    not_automatable_reason: "Politeness needs a person to judge",
+  });
 
-  expect(await drafter(request)).toEqual({ automatable: false, reason: "Politeness needs a person to judge" });
+  expect(await drafter(request)).toEqual({
+    automatable: false,
+    reason: "Politeness needs a person to judge",
+  });
 });
 
 test("a reply with an empty not-automatable reason is a draft", async () => {
@@ -40,7 +52,9 @@ test("a reply with an empty not-automatable reason is a draft", async () => {
     ...emptyDraft,
     declarations: [{ name: "actor.type", type: "string" }],
     expression: "actor.type == 'agent' ? 'Passed' : 'Not Applicable'",
-    tests: [{ name: "Agent", input: [{ name: "actor.type", value_json: '"agent"' }], expect: "Passed" }],
+    tests: [
+      { name: "Agent", input: [{ name: "actor.type", value_json: '"agent"' }], expect: "Passed" },
+    ],
     not_automatable_reason: "",
   });
 

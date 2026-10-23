@@ -4,7 +4,9 @@ import type { DraftReply, DraftRequest, LlmDrafter } from "./llm-drafter.ts";
 export type FakeLlmDrafter = { drafter: LlmDrafter; requests: DraftRequest[] };
 
 /** Test-only `LlmDrafter`: answers each request with `script`, so tests are fast and repeatable. */
-export function createFakeLlmDrafter(script: (request: DraftRequest) => DraftReply): FakeLlmDrafter {
+export function createFakeLlmDrafter(
+  script: (request: DraftRequest) => DraftReply,
+): FakeLlmDrafter {
   const requests: DraftRequest[] = [];
   return {
     requests,

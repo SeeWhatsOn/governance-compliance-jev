@@ -66,7 +66,9 @@ function readPlans(policy: JsonObject): Map<string, Plan> {
 /** Controls, requirements, plans, sensitive activities and agent app ids from the three documents. */
 export function readGemaraControls(gemara: GemaraSubmission): GemaraReading {
   const plans = readPlans(gemara.policy);
-  const metadata = isJsonObject(gemara.controlCatalog.metadata) ? gemara.controlCatalog.metadata : {};
+  const metadata = isJsonObject(gemara.controlCatalog.metadata)
+    ? gemara.controlCatalog.metadata
+    : {};
   const controls = objects(gemara.controlCatalog.controls).map((control): GemaraControl => ({
     id: trimmedString(control.id),
     title: trimmedString(control.title),
@@ -75,10 +77,18 @@ export function readGemaraControls(gemara: GemaraSubmission): GemaraReading {
       const id = trimmedString(req.id);
       const recommendation = trimmedString(req.recommendation);
       const plan = plans.get(id) ?? { parameters: [], manual: false };
-      return { id, text: trimmedString(req.text), ...(recommendation ? { recommendation } : {}), ...plan };
+      return {
+        id,
+        text: trimmedString(req.text),
+        ...(recommendation ? { recommendation } : {}),
+        ...plan,
+      };
     }),
   }));
-  const scope = isJsonObject(gemara.policy.scope) && isJsonObject(gemara.policy.scope.in) ? gemara.policy.scope.in : {};
+  const scope =
+    isJsonObject(gemara.policy.scope) && isJsonObject(gemara.policy.scope.in)
+      ? gemara.policy.scope.in
+      : {};
   return {
     catalogId: trimmedString(metadata.id),
     controls,

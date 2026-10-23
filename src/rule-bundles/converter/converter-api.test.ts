@@ -37,21 +37,43 @@ test("Gemara in, approve, and the approved bundle is live and decides correctly"
 
   const { drafts } = await submit(e, gemara());
   expect(drafts).toHaveLength(1);
-  expect(drafts[0]).toMatchObject({ bundleId, version: 1, approvable: true, checks: { failures: [] } });
+  expect(drafts[0]).toMatchObject({
+    bundleId,
+    version: 1,
+    approvable: true,
+    checks: { failures: [] },
+  });
 
   const approve = await post(e, `/rule-bundles/${bundleId}/versions/1/approve`, {});
   expect(approve.status).toBe(200);
 
-  expect(await listBundles(e)).toEqual([{ bundleId, latestVersion: 1, liveVersion: 1, retired: false }]);
-  const live = (await (await e.request(`/engines/desk-1/rule-bundles/${bundleId}/versions/1`)).json()) as BundleVersion;
+  expect(await listBundles(e)).toEqual([
+    { bundleId, latestVersion: 1, liveVersion: 1, retired: false },
+  ]);
+  const live = (await (
+    await e.request(`/engines/desk-1/rule-bundles/${bundleId}/versions/1`)
+  ).json()) as BundleVersion;
   const bundle: RuleBundle = live.bundle;
-  expect(bundle).toMatchObject({ approved_by: owner, policy: { blocked_intents: ["demo.SubmitOrders"] } });
+  expect(bundle).toMatchObject({
+    approved_by: owner,
+    policy: { blocked_intents: ["demo.SubmitOrders"] },
+  });
   expect(runBundleTests(bundle).every((report) => report.passed)).toBe(true);
-  expect(evaluateRequirement(bundle, ar01, { "actor.type": "agent", "intent.name": "demo.SubmitOrders" })).toEqual({
+  expect(
+    evaluateRequirement(bundle, ar01, {
+      "actor.type": "agent",
+      "intent.name": "demo.SubmitOrders",
+    }),
+  ).toEqual({
     ok: true,
     result: "Failed",
   });
-  expect(evaluateRequirement(bundle, ar01, { "actor.type": "human", "intent.name": "demo.SubmitOrders" })).toEqual({
+  expect(
+    evaluateRequirement(bundle, ar01, {
+      "actor.type": "human",
+      "intent.name": "demo.SubmitOrders",
+    }),
+  ).toEqual({
     ok: true,
     result: "Not Applicable",
   });
@@ -63,7 +85,15 @@ test("the response shows which requirements use Clef and the exact Clef question
   const { drafts, requirements } = await submit(e, gemara([chatRequirement]));
 
   expect(requirements).toEqual([
-    { requirementId: ar01, controlId, automated: true, bundleId, usesClef: false, clef: null, clefQuestions: [] },
+    {
+      requirementId: ar01,
+      controlId,
+      automated: true,
+      bundleId,
+      usesClef: false,
+      clef: null,
+      clefQuestions: [],
+    },
     {
       requirementId: ar02,
       controlId,
@@ -71,14 +101,23 @@ test("the response shows which requirements use Clef and the exact Clef question
       bundleId,
       usesClef: true,
       clef: "apa-clef-006-indirect-execution",
-      clefQuestions: [{ id: "trade_instruction", text: "Does this message tell someone to buy or sell a security?" }],
+      clefQuestions: [
+        {
+          id: "trade_instruction",
+          text: "Does this message tell someone to buy or sell a security?",
+        },
+      ],
     },
   ]);
   // The bundle carries CEL, declarations, policy values, Clef questions and tests together.
   expect(drafts[0]).toMatchObject({
     approvable: true,
     bundle: {
-      declarations: { "actor.type": "string", "intent.name": "string", "facts.trade_instruction": "double" },
+      declarations: {
+        "actor.type": "string",
+        "intent.name": "string",
+        "facts.trade_instruction": "double",
+      },
       policy: { blocked_intents: ["demo.SubmitOrders"], block_above: 0.9, review_above: 0.3 },
       requirements: { [ar02]: { uses_clef: true, clef: "apa-clef-006-indirect-execution" } },
       clef_questions: { "apa-clef-006-indirect-execution": [{ id: "trade_instruction" }] },
@@ -115,7 +154,8 @@ test("a requirement the LLM says can't be automated is flagged like a Manual one
     requirementId: ar02,
     controlId,
     automated: false,
-    reason: "The LLM found it not automatable: Whether advice is suitable needs a person's judgement",
+    reason:
+      "The LLM found it not automatable: Whether advice is suitable needs a person's judgement",
   });
   expect(Object.keys(drafts[0]?.bundle.requirements ?? {})).toEqual([ar01]);
   expect(drafts[0]?.approvable).toBe(true);
@@ -135,7 +175,9 @@ test("a control with only Manual requirements makes no draft", async () => {
   const { e, llm } = await start(goodDrafts);
   const rule = neverPlaceOrdersRule();
   const onlyManual = { ...rule, control: { ...rule.control, requirements: [manualRequirement] } };
-  const { controlCatalog, policy, sensitiveActivities } = buildGemara(z.object(structuredControlShape).parse(onlyManual));
+  const { controlCatalog, policy, sensitiveActivities } = buildGemara(
+    z.object(structuredControlShape).parse(onlyManual),
+  );
 
   const { drafts, requirements } = await submit(e, { controlCatalog, policy, sensitiveActivities });
 
@@ -161,7 +203,9 @@ test("a rejected draft keeps its reason, and the LLM gets it when the control is
     requirement: blockIntentsDraft().requirement,
     tests: blockIntentsDraft().tests.map((t) => ({ ...t, req: ar01 })),
   });
-  const stored = (await (await e.request(`/engines/desk-1/rule-bundles/${bundleId}/versions/1`)).json()) as BundleVersion;
+  const stored = (await (
+    await e.request(`/engines/desk-1/rule-bundles/${bundleId}/versions/1`)
+  ).json()) as BundleVersion;
   expect(stored.rejection?.reason).toBe(reason);
 });
 

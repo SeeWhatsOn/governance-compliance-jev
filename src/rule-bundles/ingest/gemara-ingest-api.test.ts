@@ -41,7 +41,9 @@ function submit(e: TestEngine, body: unknown): Promise<Response> {
 }
 
 async function listBundles(e: TestEngine): Promise<BundleSummary[]> {
-  const body = (await (await e.request("/engines/desk-1/rule-bundles")).json()) as { bundles: BundleSummary[] };
+  const body = (await (await e.request("/engines/desk-1/rule-bundles")).json()) as {
+    bundles: BundleSummary[];
+  };
   return body.bundles;
 }
 
@@ -61,12 +63,20 @@ test("valid Gemara becomes a draft bundle owned by the policy's accountable pers
     controlOwner: "cio@example.com",
     approvable: true,
     bundle: {
-      control: { "reference-id": "apa-ctl-006-execute-prohibit-catalog", "entry-id": "apa-ctl-006-execute-prohibit" },
+      control: {
+        "reference-id": "apa-ctl-006-execute-prohibit-catalog",
+        "entry-id": "apa-ctl-006-execute-prohibit",
+      },
       tests: [{ req: "ar01" }],
     },
   });
   expect(await listBundles(e)).toEqual([
-    { bundleId: "apa-ctl-006-execute-prohibit-rule", latestVersion: 1, liveVersion: null, retired: false },
+    {
+      bundleId: "apa-ctl-006-execute-prohibit-rule",
+      latestVersion: 1,
+      liveVersion: null,
+      retired: false,
+    },
   ]);
 });
 
@@ -75,7 +85,9 @@ test("the draft keeps a link to the Gemara it came from", async () => {
   const gemara = validGemara();
   await submit(e, gemara);
 
-  const res = await e.request("/engines/desk-1/rule-bundles/apa-ctl-006-execute-prohibit-rule/versions/1/gemara");
+  const res = await e.request(
+    "/engines/desk-1/rule-bundles/apa-ctl-006-execute-prohibit-rule/versions/1/gemara",
+  );
 
   expect(res.status).toBe(200);
   expect(await res.json()).toMatchObject({ documents: gemara });
@@ -91,14 +103,21 @@ test("resubmitting makes the next draft version, each with its own source", asyn
 
   expect(res.status).toBe(201);
   expect(((await res.json()) as { drafts: { version: number }[] }).drafts[0]?.version).toBe(2);
-  const source = await e.request("/engines/desk-1/rule-bundles/apa-ctl-006-execute-prohibit-rule/versions/2/gemara");
-  expect(await source.json()).toMatchObject({ documents: { policy: { metadata: { description: "Second edition" } } } });
+  const source = await e.request(
+    "/engines/desk-1/rule-bundles/apa-ctl-006-execute-prohibit-rule/versions/2/gemara",
+  );
+  expect(await source.json()).toMatchObject({
+    documents: { policy: { metadata: { description: "Second edition" } } },
+  });
 });
 
 test("Gemara that fails the schema is rejected with field paths and never becomes a rule", async () => {
   const e = await start();
   const gemara = validGemara();
-  const catalog = { ...gemara.controlCatalog, metadata: { ...gemara.controlCatalog.metadata, type: "Nonsense" } };
+  const catalog = {
+    ...gemara.controlCatalog,
+    metadata: { ...gemara.controlCatalog.metadata, type: "Nonsense" },
+  };
 
   const res = await submit(e, { ...gemara, controlCatalog: catalog });
 
@@ -112,13 +131,18 @@ test("Gemara that fails the schema is rejected with field paths and never become
 test("a wrong Gemara version is rejected", async () => {
   const e = await start();
   const gemara = validGemara();
-  const policy = { ...gemara.policy, metadata: { ...gemara.policy.metadata, "gemara-version": "1.5.0" } };
+  const policy = {
+    ...gemara.policy,
+    metadata: { ...gemara.policy.metadata, "gemara-version": "1.5.0" },
+  };
 
   const res = await submit(e, { ...gemara, policy });
 
   expect(res.status).toBe(400);
   const { errors } = (await res.json()) as { errors: { document: string; path: string }[] };
-  expect(errors).toContainEqual(expect.objectContaining({ document: "policy", path: "metadata.gemara-version" }));
+  expect(errors).toContainEqual(
+    expect.objectContaining({ document: "policy", path: "metadata.gemara-version" }),
+  );
   expect(await listBundles(e)).toEqual([]);
 });
 
@@ -129,10 +153,11 @@ test("missing documents and non-JSON bodies are rejected", async () => {
   const notJson = await submit(e, "not json");
 
   expect(missing.status).toBe(400);
-  expect(((await missing.json()) as { errors: { document: string }[] }).errors.map((err) => err.document)).toEqual([
-    "controlCatalog",
-    "sensitiveActivities",
-  ]);
+  expect(
+    ((await missing.json()) as { errors: { document: string }[] }).errors.map(
+      (err) => err.document,
+    ),
+  ).toEqual(["controlCatalog", "sensitiveActivities"]);
   expect(notJson.status).toBe(400);
   expect(await listBundles(e)).toEqual([]);
 });
@@ -173,7 +198,10 @@ test("when the converter fails, nothing is stored", async () => {
 test("ingest needs the API key", async () => {
   const e = await start();
 
-  const res = await e.request("/engines/desk-1/gemara", { method: "POST", headers: { authorization: "Bearer wrong" } });
+  const res = await e.request("/engines/desk-1/gemara", {
+    method: "POST",
+    headers: { authorization: "Bearer wrong" },
+  });
 
   expect(res.status).toBe(401);
 });

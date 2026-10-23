@@ -20,13 +20,13 @@ flowchart LR
     T --> A[Can be approved]
 ```
 
-| Check | How |
-|---|---|
-| Syntax | `parse()` throws |
-| Undeclared name | AST walk; a name is known if it, or a dotted prefix, is in `declarations` or is `policy.<key>`. Macro variables (`exists(i, ...)`) are skipped |
-| Undeclared input at run time | Only declared names are bound |
-| Result | Must be `Passed`, `Needs Review`, `Failed` or `Not Applicable` |
-| Types | **Not checked.** The bundle's own tests must pass before approval |
+| Check                        | How                                                                                                                                            |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Syntax                       | `parse()` throws                                                                                                                               |
+| Undeclared name              | AST walk; a name is known if it, or a dotted prefix, is in `declarations` or is `policy.<key>`. Macro variables (`exists(i, ...)`) are skipped |
+| Undeclared input at run time | Only declared names are bound                                                                                                                  |
+| Result                       | Must be `Passed`, `Needs Review`, `Failed` or `Not Applicable`                                                                                 |
+| Types                        | **Not checked.** The bundle's own tests must pass before approval                                                                              |
 
 Code: `src/decisions/cel/compile-bundle.ts`.
 

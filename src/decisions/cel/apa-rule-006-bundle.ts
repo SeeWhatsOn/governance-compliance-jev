@@ -16,7 +16,11 @@ export const apaRule006Bundle = {
   control: { "reference-id": "apa-controls", "entry-id": "apa-ctl-006-execute-prohibit" },
   approved_by: "control-owner@example.com",
   approved_at: "2026-10-22T12:30:00Z",
-  declarations: { "actor.type": "string", "intent.name": "string", "facts.trade_instruction": "double" },
+  declarations: {
+    "actor.type": "string",
+    "intent.name": "string",
+    "facts.trade_instruction": "double",
+  },
   policy: { order_intents: ["demo.SubmitOrders"], block_above: 0.9, review_above: 0.3 },
   requirements: {
     "apa-ctl-006-execute-prohibit.ar01": { uses_clef: false, expression: ar01 },
@@ -28,7 +32,10 @@ export const apaRule006Bundle = {
   },
   clef_questions: {
     "apa-clef-006-indirect-execution": [
-      { id: "trade_instruction", text: "Does this message tell someone to buy or sell a security?" },
+      {
+        id: "trade_instruction",
+        text: "Does this message tell someone to buy or sell a security?",
+      },
     ],
   },
   tests: [

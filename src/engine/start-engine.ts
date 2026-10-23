@@ -16,7 +16,10 @@ export type StartEngineOptions = {
 };
 
 function unauthorised(): Response {
-  return Response.json({ error: "Missing or wrong API key" }, { status: 401, headers: { "www-authenticate": "Bearer" } });
+  return Response.json(
+    { error: "Missing or wrong API key" },
+    { status: 401, headers: { "www-authenticate": "Bearer" } },
+  );
 }
 
 /** Turns feature routes into Bun routes under `/engines/:engineId`. */
@@ -39,7 +42,11 @@ function toBunRoutes(routes: EngineRoute[], config: EngineConfig, deps: EngineDe
 }
 
 /** Starts the engine HTTP server. Port 0 picks a free port. */
-export function startEngine({ config, deps, routes = featureRoutes }: StartEngineOptions): Server<undefined> {
+export function startEngine({
+  config,
+  deps,
+  routes = featureRoutes,
+}: StartEngineOptions): Server<undefined> {
   return Bun.serve({
     port: config.port,
     routes: toBunRoutes(routes, config, deps),

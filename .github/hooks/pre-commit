@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs the same checks as CI (format, lint, type check, unit tests) before every commit.
+# Turned on by `bun install` (the `prepare` script sets core.hooksPath to this folder).
+exec bun run ci

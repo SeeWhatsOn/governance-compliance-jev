@@ -25,7 +25,8 @@ export type GemaraConverterDeps = {
   ruleStore: Pick<RuleStore, "lastRejection">;
 };
 
-const manualReason = "Marked Manual in the policy's assessment plan: a person checks it, so it is not converted";
+const manualReason =
+  "Marked Manual in the policy's assessment plan: a person checks it, so it is not converted";
 
 /**
  * The real converter: per automatable assessment requirement, the LLM drafts CEL, declarations,
@@ -59,7 +60,11 @@ async function convertControl(
   async function draftRequirement(req: GemaraRequirement): Promise<[string, DraftReply]> {
     const request: DraftRequest = {
       control: { id: control.id, title: control.title, objective: control.objective },
-      requirement: { id: req.id, text: req.text, ...(req.recommendation ? { recommendation: req.recommendation } : {}) },
+      requirement: {
+        id: req.id,
+        text: req.text,
+        ...(req.recommendation ? { recommendation: req.recommendation } : {}),
+      },
       parameters: req.parameters,
       sensitiveActivities: reading.sensitiveActivities,
       agentAppIds: reading.agentAppIds,
@@ -70,15 +75,20 @@ async function convertControl(
 
   // Drafts run in parallel; one LLM failure fails the submission (ingest answers 503, nothing stored).
   const replies = await Promise.all(automated.map(draftRequirement));
-  const notAutomatable = new Map(replies.flatMap(([id, reply]) => ("automatable" in reply ? [[id, reply.reason]] : [])));
-  const drafted = replies.flatMap(([id, reply]): [string, RequirementDraft][] => ("automatable" in reply ? [] : [[id, reply]]));
+  const notAutomatable = new Map(
+    replies.flatMap(([id, reply]) => ("automatable" in reply ? [[id, reply.reason]] : [])),
+  );
+  const drafted = replies.flatMap(([id, reply]): [string, RequirementDraft][] =>
+    "automatable" in reply ? [] : [[id, reply]],
+  );
   const draftsById = new Map(drafted);
 
   const summaries = control.requirements.map((req): RequirementSummary => {
     const draft = draftsById.get(req.id);
     if (!draft) {
       const llmReason = notAutomatable.get(req.id);
-      const reason = llmReason === undefined ? manualReason : `The LLM found it not automatable: ${llmReason}`;
+      const reason =
+        llmReason === undefined ? manualReason : `The LLM found it not automatable: ${llmReason}`;
       return { requirementId: req.id, controlId: control.id, automated: false, reason };
     }
     const usesClef = draft.requirement.uses_clef;
@@ -111,11 +121,25 @@ async function convertControl(
     ],
     tests: cel.tests,
   };
-  return { draft: { bundle, approvable: checks.failures.length === 0, checks }, requirements: summaries };
+  return {
+    draft: { bundle, approvable: checks.failures.length === 0, checks },
+    requirements: summaries,
+  };
 }
 
-function previousAttempt(rejected: BundleVersion, requirementId: string): DraftRequest["previousAttempt"] {
-  const requirement = rejected.bundle.requirements[requirementId] ?? { uses_clef: false, expression: "" };
+function previousAttempt(
+  rejected: BundleVersion,
+  requirementId: string,
+): DraftRequest["previousAttempt"] {
+  const requirement = rejected.bundle.requirements[requirementId] ?? {
+    uses_clef: false,
+    expression: "",
+  };
   const tests = rejected.bundle.tests.filter((t) => namesRequirement(t.req, requirementId));
-  return { version: rejected.version, reason: rejected.rejection?.reason ?? "", requirement, tests };
+  return {
+    version: rejected.version,
+    reason: rejected.rejection?.reason ?? "",
+    requirement,
+    tests,
+  };
 }

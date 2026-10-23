@@ -60,13 +60,19 @@ function checkVersion(metadata: Record<string, unknown>): SchemaError[] {
   const version = metadata["gemara-version"];
   if (version === undefined || version === GEMARA_VERSION) return [];
   return [
-    { path: "metadata.gemara-version", message: `must be "${GEMARA_VERSION}", got ${JSON.stringify(version)}` },
+    {
+      path: "metadata.gemara-version",
+      message: `must be "${GEMARA_VERSION}", got ${JSON.stringify(version)}`,
+    },
   ];
 }
 
 // CUE does not check that a control's guidelines and threats point at a declared
 // mapping reference, so a control could claim a source that leads nowhere.
-function checkControlReferences(doc: Record<string, unknown>, metadata: Record<string, unknown>): SchemaError[] {
+function checkControlReferences(
+  doc: Record<string, unknown>,
+  metadata: Record<string, unknown>,
+): SchemaError[] {
   const declared = new Set(asRecords(metadata["mapping-references"]).map((ref) => ref.id));
   return asRecords(doc.controls).flatMap((control, i) =>
     (["guidelines", "threats"] as const).flatMap((field) =>
@@ -91,7 +97,9 @@ async function runCueVet(doc: unknown, type: GemaraType): Promise<SchemaError[]>
   }
   const input = new Response(JSON.stringify(doc));
   // `json: -` reads JSON from stdin; -c requires every required field to be present.
-  const result = await $`cue vet -c -d ${"#" + type} ${SCHEMA_DIR} json: - < ${input}`.nothrow().quiet();
+  const result = await $`cue vet -c -d ${"#" + type} ${SCHEMA_DIR} json: - < ${input}`
+    .nothrow()
+    .quiet();
   if (result.exitCode === 0) return [];
   return parseCueErrors(result.stderr.toString()).map((error) => pointAtUserField(error, type));
 }
@@ -99,4 +107,3 @@ async function runCueVet(doc: unknown, type: GemaraType): Promise<SchemaError[]>
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-

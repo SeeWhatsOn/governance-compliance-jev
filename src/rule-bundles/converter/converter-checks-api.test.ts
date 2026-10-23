@@ -33,7 +33,9 @@ test("a draft that fails its own tests cannot be approved", async () => {
   const { drafts } = await submit(e, gemara());
   expect(drafts[0]).toMatchObject({
     approvable: false,
-    checks: { failures: ['Test "Agent raises ViewChart is blocked" expected Failed but got Passed'] },
+    checks: {
+      failures: ['Test "Agent raises ViewChart is blocked" expected Failed but got Passed'],
+    },
   });
 
   const approve = await post(e, `/rule-bundles/${bundleId}/versions/1/approve`, {});
@@ -98,7 +100,9 @@ test("a policy key with no Gemara parameter cannot be approved", async () => {
 });
 
 test("a single-value Gemara parameter matches a scalar policy value", async () => {
-  const { e } = await start((request) => (request.requirement.id === ar01 ? blockIntentsDraft() : chatDraft()));
+  const { e } = await start((request) =>
+    request.requirement.id === ar01 ? blockIntentsDraft() : chatDraft(),
+  );
 
   const { drafts } = await submit(e, gemara([chatRequirement]));
 
@@ -148,5 +152,7 @@ test("a facts input that is not one of the bundle's Clef questions cannot be app
   const { drafts } = await submit(e, gemara([chatRequirement]));
 
   expect(drafts[0]?.approvable).toBe(false);
-  expect(drafts[0]?.checks.failures).toContain('Declares "facts.urgency", but no Clef question in the bundle has id "urgency"');
+  expect(drafts[0]?.checks.failures).toContain(
+    'Declares "facts.urgency", but no Clef question in the bundle has id "urgency"',
+  );
 });

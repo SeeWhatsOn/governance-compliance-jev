@@ -8,16 +8,16 @@ The engine keeps every version of every rule bundle, with who approved, rejected
 
 ## Decision
 
-| Need | How we do it |
-|---|---|
-| Storage | SQLite via `bun:sqlite`: built in, one file, `:memory:` in tests |
-| Swap later | Code talks to the `RuleStore` type (`src/rule-bundles/store/rule-store.ts`), not to SQLite. Postgres can replace it |
-| Never overwrite | Two insert-only tables. Triggers abort any `UPDATE` or `DELETE` |
-| New version | `addDraft` inserts the next version number as a new row |
-| Approve, reject, retire | An event row (`approved`, `rejected`, `retired`) with actor, reason and time |
-| Status | Worked out from the events, never stored |
-| Who may decide | Only the control owner (policy `contacts.accountable[].email`), stored on each version row. Anyone else gets 403 |
-| Failed checks | Each version has an `approvable` flag. The converter (#7) sets it false when CEL won't compile or tests fail |
+| Need                    | How we do it                                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Storage                 | SQLite via `bun:sqlite`: built in, one file, `:memory:` in tests                                                    |
+| Swap later              | Code talks to the `RuleStore` type (`src/rule-bundles/store/rule-store.ts`), not to SQLite. Postgres can replace it |
+| Never overwrite         | Two insert-only tables. Triggers abort any `UPDATE` or `DELETE`                                                     |
+| New version             | `addDraft` inserts the next version number as a new row                                                             |
+| Approve, reject, retire | An event row (`approved`, `rejected`, `retired`) with actor, reason and time                                        |
+| Status                  | Worked out from the events, never stored                                                                            |
+| Who may decide          | Only the control owner (policy `contacts.accountable[].email`), stored on each version row. Anyone else gets 403    |
+| Failed checks           | Each version has an `approvable` flag. The converter (#7) sets it false when CEL won't compile or tests fail        |
 
 ```mermaid
 erDiagram

@@ -1,5 +1,11 @@
 import { afterEach, expect, test } from "bun:test";
-import { otherApiKey, startTestEngine, testApiKey, testOwnerEmail, type TestEngine } from "../../engine/start-test-engine.ts";
+import {
+  otherApiKey,
+  startTestEngine,
+  testApiKey,
+  testOwnerEmail,
+  type TestEngine,
+} from "../../engine/start-test-engine.ts";
 import type { BundleSummary, NewDraft } from "./rule-store.ts";
 
 // The owner as ingest reads it from the policy's `contacts.accountable[].email`.
@@ -17,7 +23,10 @@ function draft(overrides: Partial<NewDraft> = {}): NewDraft {
   return {
     bundle: {
       id: "apa-rule-006",
-      control: { "reference-id": "apa-ctl-006-execute-prohibit-catalog", "entry-id": "apa-ctl-006-execute-prohibit" },
+      control: {
+        "reference-id": "apa-ctl-006-execute-prohibit-catalog",
+        "entry-id": "apa-ctl-006-execute-prohibit",
+      },
       declarations: { "actor.type": "string", "intent.name": "string" },
       policy: { blocked_intents: ["demo.SubmitOrders"] },
       requirements: {
@@ -60,7 +69,9 @@ test("a new draft is listed but has no live version", async () => {
 
 // The REST responses, typed for assertions. The shapes are what the tests check.
 async function listBundles(e: TestEngine): Promise<BundleSummary[]> {
-  const body = (await (await e.request("/engines/desk-1/rule-bundles")).json()) as { bundles: BundleSummary[] };
+  const body = (await (await e.request("/engines/desk-1/rule-bundles")).json()) as {
+    bundles: BundleSummary[];
+  };
   return body.bundles;
 }
 
@@ -104,8 +115,14 @@ test("an unknown bundle or version returns 404", async () => {
   const e = await start();
   e.deps.ruleStore.addDraft(draft());
 
-  const paths = ["/rule-bundles/nope/versions/1", "/rule-bundles/apa-rule-006/versions/2", "/rule-bundles/apa-rule-006/versions/x"];
-  const statuses = await Promise.all(paths.map(async (p) => (await e.request(`/engines/desk-1${p}`)).status));
+  const paths = [
+    "/rule-bundles/nope/versions/1",
+    "/rule-bundles/apa-rule-006/versions/2",
+    "/rule-bundles/apa-rule-006/versions/x",
+  ];
+  const statuses = await Promise.all(
+    paths.map(async (p) => (await e.request(`/engines/desk-1${p}`)).status),
+  );
 
   expect(statuses).toEqual([404, 404, 404]);
 });
@@ -122,7 +139,9 @@ test("the control owner approves a draft: approver and time are recorded and it 
     approval: { approvedBy: owner, approvedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/) },
     bundle: { id: "apa-rule-006", version: 1, approved_by: owner, approved_at: expect.any(String) },
   });
-  expect(await listBundles(e)).toEqual([{ bundleId: "apa-rule-006", latestVersion: 1, liveVersion: 1, retired: false }]);
+  expect(await listBundles(e)).toEqual([
+    { bundleId: "apa-rule-006", latestVersion: 1, liveVersion: 1, retired: false },
+  ]);
   expect(await liveBundleCount(e)).toBe(1);
 });
 
@@ -131,15 +150,25 @@ test("anyone but the control owner gets 403 and nothing goes live, even naming t
   e.deps.ruleStore.addDraft(draft());
 
   // The approver is the API key's email; a body field can't claim to be someone else.
-  const res = await post(e, "/rule-bundles/apa-rule-006/versions/1/approve", { approvedBy: owner }, otherApiKey);
+  const res = await post(
+    e,
+    "/rule-bundles/apa-rule-006/versions/1/approve",
+    { approvedBy: owner },
+    otherApiKey,
+  );
 
   expect(res.status).toBe(403);
-  const version = await (await e.request("/engines/desk-1/rule-bundles/apa-rule-006/versions/1")).json();
+  const version = await (
+    await e.request("/engines/desk-1/rule-bundles/apa-rule-006/versions/1")
+  ).json();
   expect(version).toMatchObject({ status: "draft", approval: null });
 });
 
 test("the owner match ignores email case", async () => {
-  engine = await startTestEngine({ engineId: "desk-1", apiKeys: [{ email: "CIO@Example.com", key: testApiKey }] });
+  engine = await startTestEngine({
+    engineId: "desk-1",
+    apiKeys: [{ email: "CIO@Example.com", key: testApiKey }],
+  });
   engine.deps.ruleStore.addDraft(draft());
 
   const res = await post(engine, "/rule-bundles/apa-rule-006/versions/1/approve", {});
@@ -151,7 +180,9 @@ test("approve needs no body", async () => {
   const e = await start();
   e.deps.ruleStore.addDraft(draft());
 
-  const res = await e.request("/engines/desk-1/rule-bundles/apa-rule-006/versions/1/approve", { method: "POST" });
+  const res = await e.request("/engines/desk-1/rule-bundles/apa-rule-006/versions/1/approve", {
+    method: "POST",
+  });
 
   expect(res.status).toBe(200);
 });
@@ -172,7 +203,13 @@ test("approve re-runs compile and tests on the stored bundle, so a draft marked 
   e.deps.ruleStore.addDraft({ ...given, bundle: { ...given.bundle, tests: [failingTest] } });
   e.deps.ruleStore.addDraft({
     ...given,
-    bundle: { ...given.bundle, requirements: { r1: { uses_clef: false, expression: "actor.role == 'x' ? 'Failed' : 'Passed'" } }, tests: [] },
+    bundle: {
+      ...given.bundle,
+      requirements: {
+        r1: { uses_clef: false, expression: "actor.role == 'x' ? 'Failed' : 'Passed'" },
+      },
+      tests: [],
+    },
   });
 
   const failsTests = await post(e, "/rule-bundles/apa-rule-006/versions/1/approve", {});
@@ -217,11 +254,20 @@ test("the owner rejects a draft with a reason; it never goes live", async () => 
   e.deps.ruleStore.addDraft(draft());
 
   const noReason = await post(e, "/rule-bundles/apa-rule-006/versions/1/reject", {});
-  const notOwner = await post(e, "/rule-bundles/apa-rule-006/versions/1/reject", { reason: "nah" }, otherApiKey);
-  const res = await post(e, "/rule-bundles/apa-rule-006/versions/1/reject", { reason: "Too broad" });
+  const notOwner = await post(
+    e,
+    "/rule-bundles/apa-rule-006/versions/1/reject",
+    { reason: "nah" },
+    otherApiKey,
+  );
+  const res = await post(e, "/rule-bundles/apa-rule-006/versions/1/reject", {
+    reason: "Too broad",
+  });
   const approveAfter = await post(e, "/rule-bundles/apa-rule-006/versions/1/approve", {});
 
-  expect([noReason.status, notOwner.status, res.status, approveAfter.status]).toEqual([400, 403, 200, 409]);
+  expect([noReason.status, notOwner.status, res.status, approveAfter.status]).toEqual([
+    400, 403, 200, 409,
+  ]);
   expect(await res.json()).toMatchObject({
     status: "rejected",
     rejection: { rejectedBy: owner, reason: "Too broad", rejectedAt: expect.any(String) },
@@ -235,10 +281,14 @@ test("retiring stops enforcement but keeps every version", async () => {
 
   const notOwner = await post(e, "/rule-bundles/apa-rule-006/retire", {}, otherApiKey);
   const res = await post(e, "/rule-bundles/apa-rule-006/retire", { reason: "Policy withdrawn" });
-  const twice = await e.request("/engines/desk-1/rule-bundles/apa-rule-006/retire", { method: "POST" });
+  const twice = await e.request("/engines/desk-1/rule-bundles/apa-rule-006/retire", {
+    method: "POST",
+  });
 
   expect([notOwner.status, res.status, twice.status]).toEqual([403, 200, 409]);
-  expect(await listBundles(e)).toEqual([{ bundleId: "apa-rule-006", latestVersion: 1, liveVersion: null, retired: true }]);
+  expect(await listBundles(e)).toEqual([
+    { bundleId: "apa-rule-006", latestVersion: 1, liveVersion: null, retired: true },
+  ]);
   const v1 = await (await e.request("/engines/desk-1/rule-bundles/apa-rule-006/versions/1")).json();
   expect(v1).toMatchObject({
     status: "retired",
@@ -260,9 +310,14 @@ test("a draft without a bundle id, control ref or owner is refused and nothing i
   const e = await start();
   const good = draft();
 
-  expect(() => e.deps.ruleStore.addDraft({ ...good, bundle: { ...good.bundle, id: "" } })).toThrow("bundle id");
+  expect(() => e.deps.ruleStore.addDraft({ ...good, bundle: { ...good.bundle, id: "" } })).toThrow(
+    "bundle id",
+  );
   expect(() =>
-    e.deps.ruleStore.addDraft({ ...good, bundle: { ...good.bundle, control: { "reference-id": "x", "entry-id": "" } } }),
+    e.deps.ruleStore.addDraft({
+      ...good,
+      bundle: { ...good.bundle, control: { "reference-id": "x", "entry-id": "" } },
+    }),
   ).toThrow("control");
   expect(() => e.deps.ruleStore.addDraft({ ...good, controlOwner: " " })).toThrow("owner");
   expect(await listBundles(e)).toEqual([]);

@@ -226,10 +226,7 @@
         {
           "id": "apa-ctl-006-execute-prohibit.ar01",
           "text": "demo.SubmitOrders and any equivalent trade-execution tool calls or order submissions MUST NOT be initiated by the AI Portfolio Assistant identity under any session entitlement.\n",
-          "applicability": [
-            "execute",
-            "all-authority-levels"
-          ],
+          "applicability": ["execute", "all-authority-levels"],
           "recommendation": "Monitor FDC3 for assistant-originated demo.SubmitOrders intents; any occurrence is a control failure.\n",
           "state": "Active"
         }

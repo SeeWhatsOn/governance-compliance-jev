@@ -62,13 +62,23 @@ type EventRow = {
 };
 
 // Where a bundle stands, worked out from its events. The one place live and retired are decided.
-type Lifecycle = { lastApproved: EventRow | undefined; liveVersion: number | null; retired: boolean };
+type Lifecycle = {
+  lastApproved: EventRow | undefined;
+  liveVersion: number | null;
+  retired: boolean;
+};
 
 function lifecycleOf(events: EventRow[]): Lifecycle {
   const lastApproved = events.findLast((e) => e.kind === "approved");
   // Retire is recorded against the live version, so only a retire after the last approval counts.
-  const retired = lastApproved !== undefined && events.some((e) => e.kind === "retired" && e.seq > lastApproved.seq);
-  return { lastApproved, liveVersion: lastApproved && !retired ? lastApproved.version : null, retired };
+  const retired =
+    lastApproved !== undefined &&
+    events.some((e) => e.kind === "retired" && e.seq > lastApproved.seq);
+  return {
+    lastApproved,
+    liveVersion: lastApproved && !retired ? lastApproved.version : null,
+    retired,
+  };
 }
 
 function statusOf(version: number, events: EventRow[]): BundleVersion["status"] {
@@ -101,8 +111,12 @@ function toVersion(row: VersionRow, events: EventRow[]): BundleVersion {
       ...(approved ? { approved_by: approved.actor, approved_at: approved.at } : {}),
     },
     approval: approved ? { approvedBy: approved.actor, approvedAt: approved.at } : null,
-    rejection: rejected ? { rejectedBy: rejected.actor, reason: rejected.reason ?? "", rejectedAt: rejected.at } : null,
-    retirement: retired ? { retiredBy: retired.actor, reason: retired.reason, retiredAt: retired.at } : null,
+    rejection: rejected
+      ? { rejectedBy: rejected.actor, reason: rejected.reason ?? "", rejectedAt: rejected.at }
+      : null,
+    retirement: retired
+      ? { retiredBy: retired.actor, reason: retired.reason, retiredAt: retired.at }
+      : null,
   };
 }
 
@@ -155,7 +169,12 @@ export function createSqliteRuleStore(db: Database, now: () => Date = () => new 
 
   function summary(bundleId: string): BundleSummary {
     const { liveVersion, retired } = lifecycleOf(eventsFor.all(bundleId));
-    return { bundleId, latestVersion: latestVersion.get(bundleId)?.version ?? 0, liveVersion, retired };
+    return {
+      bundleId,
+      latestVersion: latestVersion.get(bundleId)?.version ?? 0,
+      liveVersion,
+      retired,
+    };
   }
 
   // Read and insert in one transaction so two drafts can't claim the same version.
@@ -192,12 +211,20 @@ export function createSqliteRuleStore(db: Database, now: () => Date = () => new 
     return null;
   }
 
-  function addEvent(ref: BundleVersionRef, kind: EventRow["kind"], actor: string, reason: string | null): void {
+  function addEvent(
+    ref: BundleVersionRef,
+    kind: EventRow["kind"],
+    actor: string,
+    reason: string | null,
+  ): void {
     insertEvent.run(ref.bundleId, ref.version, kind, actor, reason, now().toISOString());
   }
 
   // Approve and reject share these checks: the version exists, `person` owns it, and it is still a draft.
-  function undecidedDraftOwnedBy(ref: BundleVersionRef, person: string): BundleVersion | StoreRefusal {
+  function undecidedDraftOwnedBy(
+    ref: BundleVersionRef,
+    person: string,
+  ): BundleVersion | StoreRefusal {
     const found = getVersion(ref);
     if (!found) return "not-found";
     if (!isOwner(found, person)) return "not-owner";
@@ -220,23 +247,27 @@ export function createSqliteRuleStore(db: Database, now: () => Date = () => new 
     return rereadAsResult(ref);
   });
 
-  const reject = db.transaction((ref: BundleVersionRef, rejectedBy: string, reason: string): StoreResult => {
-    const found = undecidedDraftOwnedBy(ref, rejectedBy);
-    if (typeof found === "string") return { ok: false, refusal: found };
-    addEvent(ref, "rejected", rejectedBy, reason);
-    return rereadAsResult(ref);
-  });
+  const reject = db.transaction(
+    (ref: BundleVersionRef, rejectedBy: string, reason: string): StoreResult => {
+      const found = undecidedDraftOwnedBy(ref, rejectedBy);
+      if (typeof found === "string") return { ok: false, refusal: found };
+      addEvent(ref, "rejected", rejectedBy, reason);
+      return rereadAsResult(ref);
+    },
+  );
 
   // Retiring records an event against the live version, so a later approval can make the bundle live again.
-  const retire = db.transaction((bundleId: string, retiredBy: string, reason: string | null): StoreResult => {
-    const { latestVersion: latest, liveVersion: live } = summary(bundleId);
-    if (latest === 0) return { ok: false, refusal: "not-found" };
-    const found = live === null ? null : getVersion({ bundleId, version: live });
-    if (!found) return { ok: false, refusal: "nothing-live" };
-    if (!isOwner(found, retiredBy)) return { ok: false, refusal: "not-owner" };
-    addEvent(found, "retired", retiredBy, reason);
-    return rereadAsResult(found);
-  });
+  const retire = db.transaction(
+    (bundleId: string, retiredBy: string, reason: string | null): StoreResult => {
+      const { latestVersion: latest, liveVersion: live } = summary(bundleId);
+      if (latest === 0) return { ok: false, refusal: "not-found" };
+      const found = live === null ? null : getVersion({ bundleId, version: live });
+      if (!found) return { ok: false, refusal: "nothing-live" };
+      if (!isOwner(found, retiredBy)) return { ok: false, refusal: "not-owner" };
+      addEvent(found, "retired", retiredBy, reason);
+      return rereadAsResult(found);
+    },
+  );
 
   // Reads the version back after an event, so the result shows its new status.
   function rereadAsResult(ref: BundleVersionRef): StoreResult {

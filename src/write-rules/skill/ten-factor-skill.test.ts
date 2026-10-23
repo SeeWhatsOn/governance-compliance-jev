@@ -36,7 +36,10 @@ describe("Ten Factor skill", () => {
     expect(textOf(first)).toContain("agentAppIds");
 
     // After the clarifying questions are answered.
-    const result = await mcp.callTool({ name: "scaffold_gemara_control", arguments: neverPlaceOrdersRule() });
+    const result = await mcp.callTool({
+      name: "scaffold_gemara_control",
+      arguments: neverPlaceOrdersRule(),
+    });
     expect(result.isError).toBeFalsy();
     const output = result.structuredContent as GemaraDocuments;
     for (const doc of [output.controlCatalog, output.policy, output.sensitiveActivities]) {
@@ -60,8 +63,14 @@ describe("Ten Factor skill", () => {
   test("a requirement the owner marks Manual scaffolds Gemara that passes the schemas", async () => {
     const mcp = await connect();
     const rule = neverPlaceOrdersRule();
-    const requirement = { ...rule.control.requirements[0]!, text: "The assistant should handle orders appropriately." };
-    const manual = { ...rule, control: { ...rule.control, requirements: [{ ...requirement, mode: "Manual" }] } };
+    const requirement = {
+      ...rule.control.requirements[0]!,
+      text: "The assistant should handle orders appropriately.",
+    };
+    const manual = {
+      ...rule,
+      control: { ...rule.control, requirements: [{ ...requirement, mode: "Manual" }] },
+    };
     const result = await mcp.callTool({ name: "scaffold_gemara_control", arguments: manual });
 
     expect(result.isError).toBeFalsy();

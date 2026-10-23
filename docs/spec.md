@@ -16,13 +16,13 @@ Firms putting AI agents on the trading desktop cannot prove those agents follow 
 
 Two parts: an authoring flow that turns plain English into approved Gemara, and a rules engine that checks every desktop agent call and answers **Approve**, **Review** or **Block**.
 
-|  | Build stage (authoring) | Run stage (engine) |
-|---|---|---|
-| Who uses it | Control owners, engineers | The desktop agent (Sail), automatically |
-| Input | Plain English plus Ten Factor guidance | An FDC3 activity (intent, context, source app) |
-| Does | LLM drafts, tool scaffolds and validates Gemara, a person approves | Routes, optionally asks Clef, runs CEL, logs |
-| Output | Gemara JSON sent to the engine, converted to rule bundles | Approve, Review or Block plus a Gemara evaluation log |
-| AI's role | Drafts only | Describes free text only. CEL always decides |
+|             | Build stage (authoring)                                            | Run stage (engine)                                    |
+| ----------- | ------------------------------------------------------------------ | ----------------------------------------------------- |
+| Who uses it | Control owners, engineers                                          | The desktop agent (Sail), automatically               |
+| Input       | Plain English plus Ten Factor guidance                             | An FDC3 activity (intent, context, source app)        |
+| Does        | LLM drafts, tool scaffolds and validates Gemara, a person approves | Routes, optionally asks Clef, runs CEL, logs          |
+| Output      | Gemara JSON sent to the engine, converted to rule bundles          | Approve, Review or Block plus a Gemara evaluation log |
+| AI's role   | Drafts only                                                        | Describes free text only. CEL always decides          |
 
 The engine is stateless per call and synchronous. It decides and responds; what happens next (stopping, pausing for review, continuing) belongs to Sail and is specified separately.
 
@@ -145,19 +145,19 @@ flowchart TD
 
 ### Modules
 
-| Module | Stage | Job |
-|---|---|---|
-| Ten Factor authoring skill | Build | Guides the LLM through the ten factors: name the sensitive activity, owner, controls, policy, dependencies |
-| Gemara tool (MCP) | Build | Scaffolds Gemara control catalog, policy and sensitive activity entries from structured input; validates against Gemara CUE schemas |
-| Ingest | Build | Accepts Gemara JSON over REST, validates it, hands it to the converter |
-| Converter | Build | LLM drafts CEL, declarations, Clef questions and plain-English tests per assessment requirement; compiles CEL and runs tests before a draft can be approved |
-| Rule store | Both | Append-only, versioned rule bundles with approval record |
-| Router | Run | Lookup on intent, context type and FDC3 schema; Clef fallback for unknowns |
-| Clef adapter | Run | One interface for all Clef calls; pinned model version; swappable for a fake in tests |
-| CEL evaluator | Run | Runs each requirement's expression against activity, facts and policy |
-| Aggregator | Run | Combines requirement results into one outcome (worst wins) |
-| Evidence store | Run | Stores one Gemara evaluation log per decision |
-| REST API | Both | The only way in. Every path carries the engine ID |
+| Module                     | Stage | Job                                                                                                                                                         |
+| -------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ten Factor authoring skill | Build | Guides the LLM through the ten factors: name the sensitive activity, owner, controls, policy, dependencies                                                  |
+| Gemara tool (MCP)          | Build | Scaffolds Gemara control catalog, policy and sensitive activity entries from structured input; validates against Gemara CUE schemas                         |
+| Ingest                     | Build | Accepts Gemara JSON over REST, validates it, hands it to the converter                                                                                      |
+| Converter                  | Build | LLM drafts CEL, declarations, Clef questions and plain-English tests per assessment requirement; compiles CEL and runs tests before a draft can be approved |
+| Rule store                 | Both  | Append-only, versioned rule bundles with approval record                                                                                                    |
+| Router                     | Run   | Lookup on intent, context type and FDC3 schema; Clef fallback for unknowns                                                                                  |
+| Clef adapter               | Run   | One interface for all Clef calls; pinned model version; swappable for a fake in tests                                                                       |
+| CEL evaluator              | Run   | Runs each requirement's expression against activity, facts and policy                                                                                       |
+| Aggregator                 | Run   | Combines requirement results into one outcome (worst wins)                                                                                                  |
+| Evidence store             | Run   | Stores one Gemara evaluation log per decision                                                                                                               |
+| REST API                   | Both  | The only way in. Every path carries the engine ID                                                                                                           |
 
 ### Engine ID
 
@@ -168,18 +168,18 @@ flowchart TD
 
 ### REST API (synchronous, JSON)
 
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/engines/{engineId}` | Engine info: ID, version, live bundle count, Clef model |
-| POST | `/engines/{engineId}/gemara` | Submit Gemara JSON. Validates, converts, returns draft bundle versions and their tests |
-| GET | `/engines/{engineId}/rule-bundles` | List bundles and their live versions |
-| GET | `/engines/{engineId}/rule-bundles/{bundleId}/versions/{version}` | One version in full |
-| POST | `/engines/{engineId}/rule-bundles/{bundleId}/versions/{version}/approve` | Approve a draft; records approver and time; makes it live |
-| POST | `/engines/{engineId}/rule-bundles/{bundleId}/versions/{version}/reject` | Reject with a reason |
-| POST | `/engines/{engineId}/rule-bundles/{bundleId}/retire` | Stop enforcing; history kept |
-| POST | `/engines/{engineId}/decisions` | Decide on one FDC3 activity |
-| GET | `/engines/{engineId}/decisions/{decisionId}` | Fetch one decision and its evaluation log |
-| GET | `/engines/{engineId}/decisions` | Query by control, outcome, date range |
+| Method | Path                                                                     | Purpose                                                                                |
+| ------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| GET    | `/engines/{engineId}`                                                    | Engine info: ID, version, live bundle count, Clef model                                |
+| POST   | `/engines/{engineId}/gemara`                                             | Submit Gemara JSON. Validates, converts, returns draft bundle versions and their tests |
+| GET    | `/engines/{engineId}/rule-bundles`                                       | List bundles and their live versions                                                   |
+| GET    | `/engines/{engineId}/rule-bundles/{bundleId}/versions/{version}`         | One version in full                                                                    |
+| POST   | `/engines/{engineId}/rule-bundles/{bundleId}/versions/{version}/approve` | Approve a draft; records approver and time; makes it live                              |
+| POST   | `/engines/{engineId}/rule-bundles/{bundleId}/versions/{version}/reject`  | Reject with a reason                                                                   |
+| POST   | `/engines/{engineId}/rule-bundles/{bundleId}/retire`                     | Stop enforcing; history kept                                                           |
+| POST   | `/engines/{engineId}/decisions`                                          | Decide on one FDC3 activity                                                            |
+| GET    | `/engines/{engineId}/decisions/{decisionId}`                             | Fetch one decision and its evaluation log                                              |
+| GET    | `/engines/{engineId}/decisions`                                          | Query by control, outcome, date range                                                  |
 
 **Decision request** carries: source app ID, intent name (or `broadcast`), FDC3 context object, optional target app, and a caller-supplied correlation ID.
 
@@ -187,11 +187,11 @@ flowchart TD
 
 ### Outcomes
 
-| Engine outcome | Gemara result | Meaning for Sail |
-|---|---|---|
-| Approve | Passed or Not Applicable | Continue |
-| Review | Needs Review | Pause for a human (Sail decides how) |
-| Block | Failed | Stop the call |
+| Engine outcome | Gemara result            | Meaning for Sail                     |
+| -------------- | ------------------------ | ------------------------------------ |
+| Approve        | Passed or Not Applicable | Continue                             |
+| Review         | Needs Review             | Pause for a human (Sail decides how) |
+| Block          | Failed                   | Stop the call                        |
 
 Overall outcome = worst requirement result: Block over Review over Approve.
 
@@ -237,13 +237,21 @@ From the `apa-ctl-006` prototype, trimmed to the decision-rich parts:
   "control": { "reference-id": "apa-controls", "entry-id": "apa-ctl-006-execute-prohibit" },
   "approved_by": "control-owner@example.com",
   "approved_at": "2026-10-22T12:30:00Z",
-  "declarations": { "actor.type": "string", "intent.name": "string", "facts.trade_instruction": "double" },
+  "declarations": {
+    "actor.type": "string",
+    "intent.name": "string",
+    "facts.trade_instruction": "double"
+  },
   "policy": { "order_intents": ["demo.SubmitOrder"], "block_above": 0.9, "review_above": 0.3 },
   "requirements": {
     "apa-ctl-006-execute-prohibit.ar01": { "uses_clef": false, "expression": "..." },
-    "apa-ctl-006-execute-prohibit.ar02": { "uses_clef": true, "clef": "apa-clef-006-indirect-execution", "expression": "..." }
+    "apa-ctl-006-execute-prohibit.ar02": {
+      "uses_clef": true,
+      "clef": "apa-clef-006-indirect-execution",
+      "expression": "..."
+    }
   },
-  "tests": [ { "name": "Agent raises SubmitOrder", "req": "ar01", "input": {}, "expect": "Failed" } ]
+  "tests": [{ "name": "Agent raises SubmitOrder", "req": "ar01", "input": {}, "expect": "Failed" }]
 }
 ```
 
@@ -257,10 +265,10 @@ From the `apa-ctl-006` prototype, trimmed to the decision-rich parts:
 
 Two seams, one per stage. Tests only go through these; nothing tests internals.
 
-| Seam | Stage | A test does | Covers |
-|---|---|---|---|
-| A. Engine REST API | Run (and ingest) | Submit Gemara JSON, approve the draft, send an FDC3 activity, assert the outcome and the evaluation log | Ingest, converter checks, rule store, router, Clef adapter, CEL, aggregation, evidence |
-| B. Gemara tool (MCP) | Build | Call the tool with a structured control, assert it returns Gemara that passes the CUE schemas | Scaffolding and validation |
+| Seam                 | Stage            | A test does                                                                                             | Covers                                                                                 |
+| -------------------- | ---------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| A. Engine REST API   | Run (and ingest) | Submit Gemara JSON, approve the draft, send an FDC3 activity, assert the outcome and the evaluation log | Ingest, converter checks, rule store, router, Clef adapter, CEL, aggregation, evidence |
+| B. Gemara tool (MCP) | Build            | Call the tool with a structured control, assert it returns Gemara that passes the CUE schemas           | Scaffolding and validation                                                             |
 
 **What makes a good test**
 
@@ -282,23 +290,23 @@ Two seams, one per stage. Tests only go through these; nothing tests internals.
 
 **Cases to cover through seam A, at minimum**
 
-| Case | Expected |
-|---|---|
-| Agent raises `demo.SubmitOrder` | Block |
-| Agent raises `ViewChart` | Approve |
-| Human raises `demo.SubmitOrder` | Approve (Not Applicable) |
-| Agent chat, Clef scores 0.96 / 0.93 | Block |
-| Agent chat, Clef scores 0.41 / 0.12 | Review |
-| Agent broadcast, Clef scores 0.04 / 0.02 | Approve |
-| Unknown intent, Clef routing unsure | Review |
-| Unknown intent, Clef routing confident | That category's rules apply, log shows `routedBy: clef` |
-| Malformed FDC3 context | Treated as unknown |
-| Clef times out on a Clef-backed rule | Review |
-| Wrong engine ID | 404 |
-| Draft bundle not approved | Not enforced |
-| Gemara that fails schema | Rejected at ingest |
-| Converter output that fails its own tests | Cannot be approved |
-| Approved v2 replaces v1 | Decisions use v2; v1 still fetchable |
+| Case                                      | Expected                                                |
+| ----------------------------------------- | ------------------------------------------------------- |
+| Agent raises `demo.SubmitOrder`           | Block                                                   |
+| Agent raises `ViewChart`                  | Approve                                                 |
+| Human raises `demo.SubmitOrder`           | Approve (Not Applicable)                                |
+| Agent chat, Clef scores 0.96 / 0.93       | Block                                                   |
+| Agent chat, Clef scores 0.41 / 0.12       | Review                                                  |
+| Agent broadcast, Clef scores 0.04 / 0.02  | Approve                                                 |
+| Unknown intent, Clef routing unsure       | Review                                                  |
+| Unknown intent, Clef routing confident    | That category's rules apply, log shows `routedBy: clef` |
+| Malformed FDC3 context                    | Treated as unknown                                      |
+| Clef times out on a Clef-backed rule      | Review                                                  |
+| Wrong engine ID                           | 404                                                     |
+| Draft bundle not approved                 | Not enforced                                            |
+| Gemara that fails schema                  | Rejected at ingest                                      |
+| Converter output that fails its own tests | Cannot be approved                                      |
+| Approved v2 replaces v1                   | Decisions use v2; v1 still fetchable                    |
 
 **Prior art**
 
@@ -319,13 +327,13 @@ No existing codebase yet. The `apa-ctl-006` prototype rule bundle and its six pa
 
 **Risks**
 
-| Risk | Mitigation |
-|---|---|
-| Gemara's policy schema is marked experimental | Pin the Gemara version in every document and log |
-| Clef is new; benchmarks are Cloudflare's own | Pin model version; Clef-down gives Review; compare against human review outcomes over time |
-| Clef API field names may differ from the prototype | Keep all Clef specifics inside the adapter |
-| A badly approved rule is still a bad rule | Plain-English tests shown at approval; tests must pass first |
-| Latency on every call | Lookup and CEL run in microseconds; Clef only when needed (flash is about 40ms) |
+| Risk                                               | Mitigation                                                                                 |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Gemara's policy schema is marked experimental      | Pin the Gemara version in every document and log                                           |
+| Clef is new; benchmarks are Cloudflare's own       | Pin model version; Clef-down gives Review; compare against human review outcomes over time |
+| Clef API field names may differ from the prototype | Keep all Clef specifics inside the adapter                                                 |
+| A badly approved rule is still a bad rule          | Plain-English tests shown at approval; tests must pass first                               |
+| Latency on every call                              | Lookup and CEL run in microseconds; Clef only when needed (flash is about 40ms)            |
 
 **Open questions**
 
@@ -347,24 +355,24 @@ No existing codebase yet. The `apa-ctl-006` prototype rule bundle and its six pa
 
 ## Decisions since the spec
 
-| Question | Decision |
-|---|---|
-| API auth | Static API key per caller (bearer token, env) |
-| Who may approve | Only the control's owner, checked by the engine |
-| Agent app IDs | In Gemara policy |
-| Gemara version | v1.6.0, validated with the official `cue` CLI; input is JSON only |
-| CEL library | `@bufbuild/cel` |
-| Storage | SQLite via `bun:sqlite` |
-| Hosting | Docker on Fly.io or Hetzner, Litestream backups (#15) |
+| Question        | Decision                                                          |
+| --------------- | ----------------------------------------------------------------- |
+| API auth        | Static API key per caller (bearer token, env)                     |
+| Who may approve | Only the control's owner, checked by the engine                   |
+| Agent app IDs   | In Gemara policy                                                  |
+| Gemara version  | v1.6.0, validated with the official `cue` CLI; input is JSON only |
+| CEL library     | `@bufbuild/cel`                                                   |
+| Storage         | SQLite via `bun:sqlite`                                           |
+| Hosting         | Docker on Fly.io or Hetzner, Litestream backups (#15)             |
 
 ## Reference material
 
 The AI Portfolio Assistant's Gemara and Ten Factor artifacts live in [risk-first/ten-factor-governance](https://github.com/risk-first/ten-factor-governance):
 
-| What | Path in that repo |
-|---|---|
-| Gemara controls (including `apa-ctl-006-execute-prohibit`) | `src/data/governance/finos/ai-portfolio-assistant/gemara/components/ai-portfolio-assistant/control.yaml` |
-| Gemara policy | `src/data/governance/finos/ai-portfolio-assistant/gemara/policy.yaml` |
-| ISO 42001 artifacts and CUE schemas | `src/data/governance/finos/ai-portfolio-assistant/iso/`, `src/schemas/` |
-| Ten Factor Governance docs | `docs/` |
+| What                                                                                                   | Path in that repo                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gemara controls (including `apa-ctl-006-execute-prohibit`)                                             | `src/data/governance/finos/ai-portfolio-assistant/gemara/components/ai-portfolio-assistant/control.yaml`                                                   |
+| Gemara policy                                                                                          | `src/data/governance/finos/ai-portfolio-assistant/gemara/policy.yaml`                                                                                      |
+| ISO 42001 artifacts and CUE schemas                                                                    | `src/data/governance/finos/ai-portfolio-assistant/iso/`, `src/schemas/`                                                                                    |
+| Ten Factor Governance docs                                                                             | `docs/`                                                                                                                                                    |
 | **AI Portfolio Assistant artifacts (start here)**: architecture, demo steps, Gemara catalogs, ISO docs | [`docs/artifacts/finos/ai-portfolio-assistant`](https://github.com/risk-first/ten-factor-governance/tree/main/docs/artifacts/finos/ai-portfolio-assistant) |

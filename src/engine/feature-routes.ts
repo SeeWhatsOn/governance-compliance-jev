@@ -7,4 +7,8 @@ import type { EngineRoute } from "./engine-routes.ts";
  * Every feature's routes, served under `/engines/{engineId}`.
  * A new feature exports its own `EngineRoute[]` and spreads it in here.
  */
-export const featureRoutes: EngineRoute[] = [...engineInfoRoutes, ...ruleStoreRoutes, ...gemaraIngestRoutes];
+export const featureRoutes: EngineRoute[] = [
+  ...engineInfoRoutes,
+  ...ruleStoreRoutes,
+  ...gemaraIngestRoutes,
+];

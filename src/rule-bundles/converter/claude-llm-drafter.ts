@@ -13,7 +13,14 @@ export type ClaudeDrafterOptions = {
 };
 
 const apiUrl = "https://api.anthropic.com/v1/messages";
-const declaredTypes = ["string", "double", "int", "bool", "list", "map"] as const satisfies readonly DeclaredType[];
+const declaredTypes = [
+  "string",
+  "double",
+  "int",
+  "bool",
+  "list",
+  "map",
+] as const satisfies readonly DeclaredType[];
 
 const systemPrompt = `You turn one Gemara assessment requirement into a rule for a compliance engine that checks AI agent actions (FDC3 intents and broadcasts) on a trading desktop.
 
@@ -51,7 +58,10 @@ const outputSchema = {
     "not_automatable_reason",
   ],
   properties: {
-    not_automatable_reason: { type: "string", description: "Empty unless no rule can check this requirement" },
+    not_automatable_reason: {
+      type: "string",
+      description: "Empty unless no rule can check this requirement",
+    },
     declarations: {
       type: "array",
       items: {
@@ -148,9 +158,10 @@ function parseDraftReply(text: string): DraftReply {
   return {
     declarations: Object.fromEntries(reply.declarations.map((d) => [d.name, d.type])),
     policy: Object.fromEntries(reply.policy.map((p) => [p.key, p.value_json])),
-    requirement: reply.uses_clef && clef
-      ? { uses_clef: true, clef, expression: reply.expression }
-      : { uses_clef: reply.uses_clef, expression: reply.expression },
+    requirement:
+      reply.uses_clef && clef
+        ? { uses_clef: true, clef, expression: reply.expression }
+        : { uses_clef: reply.uses_clef, expression: reply.expression },
     clefQuestions: reply.clef_questions,
     tests: reply.tests.map((t) => ({
       name: t.name,
@@ -180,13 +191,20 @@ export function createClaudeDrafter(options: ClaudeDrafterOptions): LlmDrafter {
         fallbacks: "default",
         output_config: { effort: "high", format: { type: "json_schema", schema: outputSchema } },
         system: systemPrompt,
-        messages: [{ role: "user", content: `Draft the rule for this requirement:\n${JSON.stringify(request, null, 2)}` }],
+        messages: [
+          {
+            role: "user",
+            content: `Draft the rule for this requirement:\n${JSON.stringify(request, null, 2)}`,
+          },
+        ],
       }),
     });
     if (!res.ok) throw new Error(`Claude API ${res.status}: ${await res.text()}`);
     const body = apiResponseSchema.parse(await res.json());
-    if (body.stop_reason === "refusal") throw new Error("Claude declined to draft this requirement");
-    if (body.stop_reason === "max_tokens") throw new Error("Claude's draft was cut off (max_tokens)");
+    if (body.stop_reason === "refusal")
+      throw new Error("Claude declined to draft this requirement");
+    if (body.stop_reason === "max_tokens")
+      throw new Error("Claude's draft was cut off (max_tokens)");
     const text = body.content.findLast((block) => block.type === "text")?.text;
     if (!text) throw new Error("Claude returned no draft");
     return parseDraftReply(text);

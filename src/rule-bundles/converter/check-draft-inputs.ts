@@ -10,20 +10,36 @@ const inputRoots = ["actor", "intent", "context", "facts", "policy"] as const;
 
 // What the engine fills in from a decision request (docs/spec.md "Decision request"): source app,
 // its actor type, the intent name and the optional target app. `context.*` is the open FDC3 context.
-const engineSuppliedInputs = ["actor.type", "actor.app_id", "intent.name", "intent.target_app_id"] as const;
+const engineSuppliedInputs = [
+  "actor.type",
+  "actor.app_id",
+  "intent.name",
+  "intent.target_app_id",
+] as const;
 
 /** Problems with the bundle's declarations: unknown roots, actor/intent fields the engine doesn't supply, facts with no Clef question. */
-export function declarationFailures(bundle: Pick<DraftBundle, "declarations" | "clef_questions">): string[] {
-  const questionIds = new Set(Object.values(bundle.clef_questions ?? {}).flatMap((set) => set.map((q) => q.id)));
+export function declarationFailures(
+  bundle: Pick<DraftBundle, "declarations" | "clef_questions">,
+): string[] {
+  const questionIds = new Set(
+    Object.values(bundle.clef_questions ?? {}).flatMap((set) => set.map((q) => q.id)),
+  );
   const failures: string[] = [];
   for (const name of Object.keys(bundle.declarations)) {
     const [root, ...rest] = name.split(".");
     if (!inputRoots.some((allowed) => allowed === root)) {
       failures.push(`Declares "${name}", but inputs must start with ${listOf(inputRoots, "or")}`);
-    } else if ((root === "actor" || root === "intent") && !engineSuppliedInputs.some((known) => known === name)) {
-      failures.push(`Declares "${name}", but the engine only supplies ${listOf(engineSuppliedInputs, "and")}`);
+    } else if (
+      (root === "actor" || root === "intent") &&
+      !engineSuppliedInputs.some((known) => known === name)
+    ) {
+      failures.push(
+        `Declares "${name}", but the engine only supplies ${listOf(engineSuppliedInputs, "and")}`,
+      );
     } else if (root === "facts" && !questionIds.has(rest.join("."))) {
-      failures.push(`Declares "${name}", but no Clef question in the bundle has id "${rest.join(".")}"`);
+      failures.push(
+        `Declares "${name}", but no Clef question in the bundle has id "${rest.join(".")}"`,
+      );
     }
   }
   return failures;
@@ -43,8 +59,11 @@ export function policyFailures(
   for (const [key, value] of Object.entries(policy)) {
     const parameter = parameters.find((p) => policyKeyFor(p.id) === key);
     if (!parameter) {
-      const known = parameters.length > 0 ? `it has ${parameters.map((p) => p.id).join(", ")}` : "it has none";
-      failures.push(`${requirementId}: policy.${key} is not a Gemara parameter of this requirement (${known})`);
+      const known =
+        parameters.length > 0 ? `it has ${parameters.map((p) => p.id).join(", ")}` : "it has none";
+      failures.push(
+        `${requirementId}: policy.${key} is not a Gemara parameter of this requirement (${known})`,
+      );
     } else if (!matchesAcceptedValues(value, parameter.values)) {
       failures.push(
         `${requirementId}: policy.${key} is ${JSON.stringify(value)}, ` +
@@ -62,14 +81,17 @@ function policyKeyFor(parameterId: string): string {
 // A list matches item by item; a single accepted value may also be drafted as a plain value (a threshold).
 function matchesAcceptedValues(value: unknown, accepted: unknown[]): boolean {
   if (Array.isArray(value)) {
-    return value.length === accepted.length && value.every((item, i) => sameScalar(item, accepted[i]));
+    return (
+      value.length === accepted.length && value.every((item, i) => sameScalar(item, accepted[i]))
+    );
   }
   return accepted.length === 1 && sameScalar(value, accepted[0]);
 }
 
 // Gemara accepted-values are strings ("0.9"), while CEL needs typed values (0.9), so compare as text.
 function sameScalar(a: unknown, b: unknown): boolean {
-  const scalar = (v: unknown) => typeof v === "string" || typeof v === "number" || typeof v === "boolean";
+  const scalar = (v: unknown) =>
+    typeof v === "string" || typeof v === "number" || typeof v === "boolean";
   return scalar(a) && scalar(b) && String(a) === String(b);
 }
 

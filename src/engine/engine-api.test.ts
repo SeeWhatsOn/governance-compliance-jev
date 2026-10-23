@@ -40,21 +40,31 @@ test("a missing or wrong API key returns 401", async () => {
   engine = await startTestEngine({ engineId: "desk-1", apiKeys: twoKeys });
 
   const missing = await engine.request("/engines/desk-1", { headers: { authorization: "" } });
-  const wrong = await engine.request("/engines/desk-1", { headers: { authorization: "Bearer nope" } });
-  const notBearer = await engine.request("/engines/desk-1", { headers: { authorization: "key-a" } });
+  const wrong = await engine.request("/engines/desk-1", {
+    headers: { authorization: "Bearer nope" },
+  });
+  const notBearer = await engine.request("/engines/desk-1", {
+    headers: { authorization: "key-a" },
+  });
   const unknownPath = await engine.request("/nowhere", { headers: { authorization: "" } });
 
-  expect([missing.status, wrong.status, notBearer.status, unknownPath.status]).toEqual([401, 401, 401, 401]);
+  expect([missing.status, wrong.status, notBearer.status, unknownPath.status]).toEqual([
+    401, 401, 401, 401,
+  ]);
 });
 
 test("any configured API key is accepted, and routes see the email that key belongs to", async () => {
   engine = await startTestEngine({
     engineId: "desk-1",
     apiKeys: twoKeys,
-    routes: [{ method: "GET", path: "/whoami", handle: (_req, { caller }) => Response.json({ caller }) }],
+    routes: [
+      { method: "GET", path: "/whoami", handle: (_req, { caller }) => Response.json({ caller }) },
+    ],
   });
 
-  const res = await engine.request("/engines/desk-1/whoami", { headers: { authorization: "Bearer key-b" } });
+  const res = await engine.request("/engines/desk-1/whoami", {
+    headers: { authorization: "Bearer key-b" },
+  });
 
   expect(res.status).toBe(200);
   expect(await res.json()).toEqual({ caller: "other@y.com" });
@@ -63,7 +73,9 @@ test("any configured API key is accepted, and routes see the email that key belo
 test("a feature's routes are served under its engine ID", async () => {
   engine = await startTestEngine({
     engineId: "desk-1",
-    routes: [{ method: "GET", path: "/echo/:word", handle: (_req, { params }) => Response.json(params) }],
+    routes: [
+      { method: "GET", path: "/echo/:word", handle: (_req, { params }) => Response.json(params) },
+    ],
   });
 
   const right = await engine.request("/engines/desk-1/echo/hi");

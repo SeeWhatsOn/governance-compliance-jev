@@ -10,12 +10,12 @@ Gemara also has no per-control owner field, and CUE accepts any string as `gemar
 
 ## Decision
 
-| Need | How we model it |
-|---|---|
-| Sensitive activity | A `#Capability` in a `CapabilityCatalog`. Capability `id` = the FDC3 intent name. |
-| Link control → activity | Each assessment requirement's `applicability` is the activity id, declared in `metadata.applicability-groups`. |
-| Named owner | One catalog and one policy per control. The owner is the catalog `metadata.author` and the policy `contacts.accountable`. |
-| Version pin | Our schema check rejects any `gemara-version` other than `1.6.0`. |
+| Need                    | How we model it                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Sensitive activity      | A `#Capability` in a `CapabilityCatalog`. Capability `id` = the FDC3 intent name.                                         |
+| Link control → activity | Each assessment requirement's `applicability` is the activity id, declared in `metadata.applicability-groups`.            |
+| Named owner             | One catalog and one policy per control. The owner is the catalog `metadata.author` and the policy `contacts.accountable`. |
+| Version pin             | Our schema check rejects any `gemara-version` other than `1.6.0`.                                                         |
 
 ```mermaid
 flowchart LR

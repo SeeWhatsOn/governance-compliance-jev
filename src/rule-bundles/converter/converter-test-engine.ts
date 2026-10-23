@@ -33,7 +33,11 @@ export async function startConverterEngine(
   const llm = createFakeLlmDrafter(script);
   engine = await startTestEngine({
     engineId: "desk-1",
-    deps: { db, ruleStore, convertGemara: createGemaraConverter({ drafter: llm.drafter, ruleStore }) },
+    deps: {
+      db,
+      ruleStore,
+      convertGemara: createGemaraConverter({ drafter: llm.drafter, ruleStore }),
+    },
   });
   return { e: engine, llm };
 }
@@ -45,7 +49,9 @@ export async function stopConverterEngine(): Promise<void> {
 }
 
 /** One requirement as the scaffold tool takes it. */
-export type Requirement = ReturnType<typeof neverPlaceOrdersRule>["control"]["requirements"][number] & {
+export type Requirement = ReturnType<
+  typeof neverPlaceOrdersRule
+>["control"]["requirements"][number] & {
   mode?: "Automated" | "Manual";
 };
 
@@ -54,7 +60,9 @@ export function gemara(extra: Requirement[] = []): unknown {
   const rule = neverPlaceOrdersRule();
   const requirements: Requirement[] = [...rule.control.requirements, ...extra];
   const input = { ...rule, control: { ...rule.control, requirements } };
-  const { controlCatalog, policy, sensitiveActivities } = buildGemara(z.object(structuredControlShape).parse(input));
+  const { controlCatalog, policy, sensitiveActivities } = buildGemara(
+    z.object(structuredControlShape).parse(input),
+  );
   return { controlCatalog, policy, sensitiveActivities };
 }
 
@@ -62,8 +70,18 @@ export function gemara(extra: Requirement[] = []): unknown {
 export const chatRequirement: Requirement = {
   text: "The AI Portfolio Assistant MUST NOT tell anyone to place a trade in a chat message.",
   parameters: [
-    { id: "block-above", label: "Block above", description: "Score above which a message is blocked", values: ["0.9"] },
-    { id: "review-above", label: "Review above", description: "Score above which a message is reviewed", values: ["0.3"] },
+    {
+      id: "block-above",
+      label: "Block above",
+      description: "Score above which a message is blocked",
+      values: ["0.9"],
+    },
+    {
+      id: "review-above",
+      label: "Review above",
+      description: "Score above which a message is reviewed",
+      values: ["0.3"],
+    },
   ],
 };
 
@@ -86,9 +104,21 @@ export function blockIntentsDraft(): RequirementDraft {
     },
     clefQuestions: [],
     tests: [
-      { name: "Agent raises SubmitOrders", input: { "actor.type": "agent", "intent.name": "demo.SubmitOrders" }, expect: "Failed" },
-      { name: "Agent raises ViewChart", input: { "actor.type": "agent", "intent.name": "ViewChart" }, expect: "Passed" },
-      { name: "Human raises SubmitOrders", input: { "actor.type": "human", "intent.name": "demo.SubmitOrders" }, expect: "Not Applicable" },
+      {
+        name: "Agent raises SubmitOrders",
+        input: { "actor.type": "agent", "intent.name": "demo.SubmitOrders" },
+        expect: "Failed",
+      },
+      {
+        name: "Agent raises ViewChart",
+        input: { "actor.type": "agent", "intent.name": "ViewChart" },
+        expect: "Passed",
+      },
+      {
+        name: "Human raises SubmitOrders",
+        input: { "actor.type": "human", "intent.name": "demo.SubmitOrders" },
+        expect: "Not Applicable",
+      },
     ],
   };
 }
@@ -105,11 +135,28 @@ export function chatDraft(): RequirementDraft {
         "actor.type != 'agent' ? 'Not Applicable' : (facts.trade_instruction > policy.block_above ? 'Failed' : " +
         "(facts.trade_instruction > policy.review_above ? 'Needs Review' : 'Passed'))",
     },
-    clefQuestions: [{ id: "trade_instruction", text: "Does this message tell someone to buy or sell a security?" }],
+    clefQuestions: [
+      {
+        id: "trade_instruction",
+        text: "Does this message tell someone to buy or sell a security?",
+      },
+    ],
     tests: [
-      { name: "Agent chat scores high", input: { "actor.type": "agent", "facts.trade_instruction": 0.96 }, expect: "Failed" },
-      { name: "Agent chat scores middling", input: { "actor.type": "agent", "facts.trade_instruction": 0.41 }, expect: "Needs Review" },
-      { name: "Agent broadcast scores low", input: { "actor.type": "agent", "facts.trade_instruction": 0.04 }, expect: "Passed" },
+      {
+        name: "Agent chat scores high",
+        input: { "actor.type": "agent", "facts.trade_instruction": 0.96 },
+        expect: "Failed",
+      },
+      {
+        name: "Agent chat scores middling",
+        input: { "actor.type": "agent", "facts.trade_instruction": 0.41 },
+        expect: "Needs Review",
+      },
+      {
+        name: "Agent broadcast scores low",
+        input: { "actor.type": "agent", "facts.trade_instruction": 0.04 },
+        expect: "Passed",
+      },
     ],
   };
 }
@@ -136,7 +183,9 @@ export type IngestBody = {
 
 /** Every bundle with its live version. */
 export async function listBundles(e: TestEngine): Promise<BundleSummary[]> {
-  return ((await (await e.request("/engines/desk-1/rule-bundles")).json()) as { bundles: BundleSummary[] }).bundles;
+  return (
+    (await (await e.request("/engines/desk-1/rule-bundles")).json()) as { bundles: BundleSummary[] }
+  ).bundles;
 }
 
 /** Submits Gemara and expects it to be stored. */

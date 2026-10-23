@@ -7,7 +7,10 @@ const refusalStatus: Record<StoreRefusal, { status: number; error: string }> = {
   "not-found": { status: 404, error: "Not found" },
   "not-owner": { status: 403, error: "Only the control's owner can do this" },
   "already-decided": { status: 409, error: "This version has already been approved or rejected" },
-  "not-approvable": { status: 409, error: "This draft failed its compile or test checks and can't be approved" },
+  "not-approvable": {
+    status: 409,
+    error: "This draft failed its compile or test checks and can't be approved",
+  },
   "older-than-live": { status: 409, error: "A newer version is already live" },
   "nothing-live": { status: 409, error: "This bundle has no live version to retire" },
 };
@@ -63,7 +66,10 @@ export const ruleStoreRoutes: EngineRoute[] = [
     path: "/rule-bundles/:bundleId/versions/:version",
     handle(_req, { params, deps }) {
       const version = versionParam(params.version);
-      const found = version === null ? null : deps.ruleStore.getVersion({ bundleId: params.bundleId ?? "", version });
+      const found =
+        version === null
+          ? null
+          : deps.ruleStore.getVersion({ bundleId: params.bundleId ?? "", version });
       return found ? Response.json(found) : notFound();
     },
   },
@@ -73,7 +79,9 @@ export const ruleStoreRoutes: EngineRoute[] = [
     handle(_req, { params, caller, deps }) {
       const version = versionParam(params.version);
       if (version === null) return notFound();
-      return toResponse(deps.ruleStore.approve({ bundleId: params.bundleId ?? "", version }, caller));
+      return toResponse(
+        deps.ruleStore.approve({ bundleId: params.bundleId ?? "", version }, caller),
+      );
     },
   },
   {
@@ -85,7 +93,9 @@ export const ruleStoreRoutes: EngineRoute[] = [
       const body = await readObject(req);
       const reason = body && textField(body, "reason");
       if (!reason) return badRequest("Body must be JSON with a non-empty `reason`");
-      return toResponse(deps.ruleStore.reject({ bundleId: params.bundleId ?? "", version }, caller, reason));
+      return toResponse(
+        deps.ruleStore.reject({ bundleId: params.bundleId ?? "", version }, caller, reason),
+      );
     },
   },
   {
@@ -94,7 +104,9 @@ export const ruleStoreRoutes: EngineRoute[] = [
     async handle(req, { params, caller, deps }) {
       const body = await readObject(req);
       if (!body) return badRequest("Body must be empty or JSON with an optional `reason`");
-      return toResponse(deps.ruleStore.retire(params.bundleId ?? "", caller, textField(body, "reason")));
+      return toResponse(
+        deps.ruleStore.retire(params.bundleId ?? "", caller, textField(body, "reason")),
+      );
     },
   },
 ];

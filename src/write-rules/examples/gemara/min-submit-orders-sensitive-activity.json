@@ -9,7 +9,11 @@
     "author": { "id": "ai-governance-office", "name": "AI Governance Office", "type": "Human" }
   },
   "groups": [
-    { "id": "execute", "title": "Execute", "description": "Activities that place or submit trades." }
+    {
+      "id": "execute",
+      "title": "Execute",
+      "description": "Activities that place or submit trades."
+    }
   ],
   "capabilities": [
     {

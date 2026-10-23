@@ -21,7 +21,8 @@ export const gemaraIngestRoutes: EngineRoute[] = [
         const { sourceId, drafts, requirements } = result;
         return Response.json({ sourceId, drafts, requirements }, { status: 201 });
       }
-      if (result.reason === "invalid") return Response.json({ errors: result.errors }, { status: 400 });
+      if (result.reason === "invalid")
+        return Response.json({ errors: result.errors }, { status: 400 });
       return Response.json({ error: `Conversion failed: ${result.message}` }, { status: 503 });
     },
   },
@@ -29,7 +30,10 @@ export const gemaraIngestRoutes: EngineRoute[] = [
     method: "GET",
     path: "/rule-bundles/:bundleId/versions/:version/gemara",
     handle(_req, { params, deps }) {
-      const source = deps.gemaraSources.sourceOf({ bundleId: params.bundleId ?? "", version: Number(params.version) });
+      const source = deps.gemaraSources.sourceOf({
+        bundleId: params.bundleId ?? "",
+        version: Number(params.version),
+      });
       return source ? Response.json(source) : notFound();
     },
   },

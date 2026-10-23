@@ -51,7 +51,9 @@ export type StoreRefusal =
   | "nothing-live";
 
 /** Result of a lifecycle change: the updated version, or why it was refused. */
-export type StoreResult = { ok: true; version: BundleVersion } | { ok: false; refusal: StoreRefusal };
+export type StoreResult =
+  | { ok: true; version: BundleVersion }
+  | { ok: false; refusal: StoreRefusal };
 
 /**
  * Append-only, versioned rule bundle store. SQLite today (ADR 0002); kept behind

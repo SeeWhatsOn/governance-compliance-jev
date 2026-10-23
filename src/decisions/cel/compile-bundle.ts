@@ -40,9 +40,12 @@ export function compileRequirement(bundle: RuleBundle, requirementId: string): s
   collectFreeReferences(root, new Set(), references);
   // A reference is fine when it, or a dotted prefix of it, is known (e.g. `context.type` under a declared `context`).
   const undeclared = references.find(
-    (reference) => !reference.split(".").some((_, i, parts) => known.has(parts.slice(0, i + 1).join("."))),
+    (reference) =>
+      !reference.split(".").some((_, i, parts) => known.has(parts.slice(0, i + 1).join("."))),
   );
-  return undeclared === undefined ? undefined : `${requirementId}: undeclared variable "${undeclared}"`;
+  return undeclared === undefined
+    ? undefined
+    : `${requirementId}: undeclared variable "${undeclared}"`;
 }
 
 // `a.b.c` as one dotted name when it is a plain identifier chain, otherwise undefined.
@@ -87,8 +90,14 @@ function collectFreeReferences(expr: Expr | undefined, bound: Set<string>, out: 
       const loop = kind.value;
       collectFreeReferences(loop.iterRange, bound, out);
       collectFreeReferences(loop.accuInit, bound, out);
-      const inner = new Set([...bound, loop.iterVar, loop.accuVar, ...(loop.iterVar2 ? [loop.iterVar2] : [])]);
-      for (const part of [loop.loopCondition, loop.loopStep, loop.result]) collectFreeReferences(part, inner, out);
+      const inner = new Set([
+        ...bound,
+        loop.iterVar,
+        loop.accuVar,
+        ...(loop.iterVar2 ? [loop.iterVar2] : []),
+      ]);
+      for (const part of [loop.loopCondition, loop.loopStep, loop.result])
+        collectFreeReferences(part, inner, out);
       return;
     }
   }

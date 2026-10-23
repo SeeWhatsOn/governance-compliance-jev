@@ -1,9 +1,4 @@
-import type {
-  BundleRequirement,
-  BundleTest,
-  ClefQuestion,
-  DeclaredType,
-} from "../rule-bundle.ts";
+import type { BundleRequirement, BundleTest, ClefQuestion, DeclaredType } from "../rule-bundle.ts";
 
 /** One policy parameter from the Gemara assessment plan, e.g. the list of blocked intents. */
 export type DraftParameter = { id: string; label: string; description: string; values: unknown[] };
@@ -16,7 +11,12 @@ export type DraftRequest = {
   sensitiveActivities: { id: string; title: string; description: string }[];
   agentAppIds: string[];
   /** Set when the owner rejected the last draft of this control: the reason and what was drafted then. */
-  previousAttempt?: { version: number; reason: string; requirement: BundleRequirement; tests: BundleTest[] };
+  previousAttempt?: {
+    version: number;
+    reason: string;
+    requirement: BundleRequirement;
+    tests: BundleTest[];
+  };
 };
 
 /** What the LLM drafts for one requirement. The converter checks it; the LLM never decides approvability. */

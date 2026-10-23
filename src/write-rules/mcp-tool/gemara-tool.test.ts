@@ -9,7 +9,10 @@ afterEach(closeClients);
 describe("scaffold_gemara_control tool", () => {
   test("turns a structured rule into control, policy and sensitive activity that pass the Gemara schemas", async () => {
     const mcp = await connect();
-    const result = await mcp.callTool({ name: "scaffold_gemara_control", arguments: neverPlaceOrdersRule() });
+    const result = await mcp.callTool({
+      name: "scaffold_gemara_control",
+      arguments: neverPlaceOrdersRule(),
+    });
 
     expect(result.isError).toBeFalsy();
     const output = result.structuredContent as GemaraDocuments;
@@ -21,19 +24,26 @@ describe("scaffold_gemara_control tool", () => {
 
   test("the control keeps its stable id, names its owner and links its guidance", async () => {
     const mcp = await connect();
-    const result = await mcp.callTool({ name: "scaffold_gemara_control", arguments: neverPlaceOrdersRule() });
+    const result = await mcp.callTool({
+      name: "scaffold_gemara_control",
+      arguments: neverPlaceOrdersRule(),
+    });
     const { controlCatalog, policy } = result.structuredContent as GemaraDocuments;
 
     expect(controlCatalog).toMatchObject({
       metadata: {
         author: { name: "Chief Investment Officer" },
-        "mapping-references": [{ id: "FINOS-AIR", url: "https://air-governance-framework.finos.org/" }],
+        "mapping-references": [
+          { id: "FINOS-AIR", url: "https://air-governance-framework.finos.org/" },
+        ],
       },
       controls: [
         {
           id: "apa-ctl-006-execute-prohibit",
           "assessment-requirements": [{ id: "apa-ctl-006-execute-prohibit.ar01" }],
-          guidelines: [{ "reference-id": "FINOS-AIR", entries: [{ "reference-id": "AIR-PREV-018" }] }],
+          guidelines: [
+            { "reference-id": "FINOS-AIR", entries: [{ "reference-id": "AIR-PREV-018" }] },
+          ],
         },
       ],
     });
@@ -44,7 +54,10 @@ describe("scaffold_gemara_control tool", () => {
 
   test("thresholds and lists go in the policy, not the control", async () => {
     const mcp = await connect();
-    const result = await mcp.callTool({ name: "scaffold_gemara_control", arguments: neverPlaceOrdersRule() });
+    const result = await mcp.callTool({
+      name: "scaffold_gemara_control",
+      arguments: neverPlaceOrdersRule(),
+    });
     const { controlCatalog, policy } = result.structuredContent as GemaraDocuments;
 
     expect(policy).toMatchObject({
@@ -59,18 +72,25 @@ describe("scaffold_gemara_control tool", () => {
     });
     // The requirement names the list; only the policy holds its values, so they change without a new rule.
     expect(controlCatalog).toMatchObject({
-      controls: [{ "assessment-requirements": [{ text: expect.stringContaining("blocked-intents list") }] }],
+      controls: [
+        { "assessment-requirements": [{ text: expect.stringContaining("blocked-intents list") }] },
+      ],
     });
     expect(JSON.stringify(controlCatalog)).not.toContain('"accepted-values"');
   });
 
   test("the agent app ids the rule applies to are recorded in the policy scope", async () => {
     const mcp = await connect();
-    const rule = { ...neverPlaceOrdersRule(), agentAppIds: ["ai-portfolio-assistant", "research-copilot"] };
+    const rule = {
+      ...neverPlaceOrdersRule(),
+      agentAppIds: ["ai-portfolio-assistant", "research-copilot"],
+    };
     const result = await mcp.callTool({ name: "scaffold_gemara_control", arguments: rule });
     const { policy } = result.structuredContent as GemaraDocuments;
 
-    expect(policy.scope).toEqual({ in: { technologies: ["ai-portfolio-assistant", "research-copilot"] } });
+    expect(policy.scope).toEqual({
+      in: { technologies: ["ai-portfolio-assistant", "research-copilot"] },
+    });
   });
 
   test("a rule that names no agent app is rejected", async () => {
@@ -86,7 +106,10 @@ describe("scaffold_gemara_control tool", () => {
 
   test("the sensitive activity is recorded and every document declares Gemara 1.6.0", async () => {
     const mcp = await connect();
-    const result = await mcp.callTool({ name: "scaffold_gemara_control", arguments: neverPlaceOrdersRule() });
+    const result = await mcp.callTool({
+      name: "scaffold_gemara_control",
+      arguments: neverPlaceOrdersRule(),
+    });
     const output = result.structuredContent as GemaraDocuments;
 
     expect(output.sensitiveActivities).toMatchObject({

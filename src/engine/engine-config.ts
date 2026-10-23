@@ -23,10 +23,12 @@ export function readEngineConfig(env: EngineEnv): EngineConfig {
   if (!engineId) throw new Error("ENGINE_ID must be set");
 
   const apiKeys = readApiKeys(env.ENGINE_API_KEYS ?? "");
-  if (apiKeys.length === 0) throw new Error("ENGINE_API_KEYS must list at least one email:key (comma separated)");
+  if (apiKeys.length === 0)
+    throw new Error("ENGINE_API_KEYS must list at least one email:key (comma separated)");
 
   const port = Number(env.PORT ?? "3000");
-  if (!Number.isInteger(port) || port < 0) throw new Error(`PORT must be a whole number, got "${env.PORT}"`);
+  if (!Number.isInteger(port) || port < 0)
+    throw new Error(`PORT must be a whole number, got "${env.PORT}"`);
 
   return {
     engineId,
@@ -48,7 +50,8 @@ function readApiKeys(raw: string): ApiKey[] {
     const colon = entry.indexOf(":");
     const email = colon === -1 ? "" : entry.slice(0, colon).trim();
     const key = colon === -1 ? "" : entry.slice(colon + 1).trim();
-    if (!email || !key) throw new Error("Each ENGINE_API_KEYS entry must be email:key, e.g. owner@x.com:key1");
+    if (!email || !key)
+      throw new Error("Each ENGINE_API_KEYS entry must be email:key, e.g. owner@x.com:key1");
     return { email, key };
   });
 }

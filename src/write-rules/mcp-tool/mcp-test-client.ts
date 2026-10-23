@@ -1,6 +1,8 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { createGemaraMcpServer, type ToolError } from "./gemara-tool";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { ToolError } from "../check-gemara/check-gemara";
+import { createGemaraMcpServer } from "./gemara-tool";
 
 // Test-only helpers for calling the Gemara MCP server in-process.
 
@@ -9,10 +11,15 @@ export type CallResult = Awaited<ReturnType<Client["callTool"]>>;
 
 const openClients: Client[] = [];
 
-/** Connect an MCP client to a fresh in-process Gemara MCP server. Close it with `closeClients`. */
-export async function connect(): Promise<Client> {
+/**
+ * Connect an MCP client to a fresh in-process Gemara MCP server. `addTools` registers extra tools
+ * (e.g. `submit_gemara`) the way `start-mcp-server.ts` does. Close it with `closeClients`.
+ */
+export async function connect(addTools: (server: McpServer) => void = () => {}): Promise<Client> {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  await createGemaraMcpServer().connect(serverTransport);
+  const server = createGemaraMcpServer();
+  addTools(server);
+  await server.connect(serverTransport);
   const client = new Client({ name: "test", version: "0.0.0" });
   await client.connect(clientTransport);
   openClients.push(client);
@@ -30,7 +37,7 @@ export function textOf(result: CallResult): string {
   return content.map((part: { type: string; text?: string }) => part.text ?? "").join("\n");
 }
 
-/** The errors in a failed scaffold tool result. */
+/** The errors in a failed scaffold or submit tool result. */
 export function errorsOf(result: CallResult): ToolError[] {
   return (JSON.parse(textOf(result)) as { errors: ToolError[] }).errors;
 }

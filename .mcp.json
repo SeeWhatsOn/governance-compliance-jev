@@ -2,7 +2,12 @@
   "mcpServers": {
     "gemara": {
       "command": "bun",
-      "args": ["run", "mcp"]
+      "args": ["run", "mcp"],
+      "env": {
+        "ENGINE_URL": "${ENGINE_URL:-http://localhost:3000}",
+        "ENGINE_ID": "${ENGINE_ID:-desk-1}",
+        "ENGINE_API_KEY": "${ENGINE_API_KEY:-dev-key}"
+      }
     }
   }
 }

@@ -4,6 +4,12 @@ import { parseCueErrors, pointAtUserField } from "./read-cue-errors";
 /** One problem with a Gemara document, shaped so an LLM can fix it and retry. */
 export type SchemaError = { path: string; message: string };
 
+/** Which of the three Gemara documents (control catalog, policy, sensitive activities) an error is in. */
+export type ToolErrorDocument = "controlCatalog" | "policy" | "sensitiveActivities";
+
+/** A schema error tagged with its document, as the MCP tools and ingest report it. */
+export type ToolError = SchemaError & { document: ToolErrorDocument };
+
 // Vendored Gemara v1.6.0 CUE schemas (see schemas/gemara/VERSION).
 const SCHEMA_DIR = `${import.meta.dir}/../../../schemas/gemara`;
 

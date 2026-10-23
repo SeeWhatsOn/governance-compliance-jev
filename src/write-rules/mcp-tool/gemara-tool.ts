@@ -1,15 +1,12 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { checkGemaraDocument } from "../check-gemara/check-gemara";
+import { checkGemaraDocument, type ToolError, type ToolErrorDocument } from "../check-gemara/check-gemara";
 import { buildGemara, structuredControlShape, type StructuredControl } from "./build-gemara";
 
-/** Which document a tool error is in: the rule as handed over, or one of the scaffolded Gemara documents. */
-export type ToolErrorDocument = "controlCatalog" | "policy" | "sensitiveActivities";
-
-/** One problem the tool reports, shaped so an LLM can fix the field and retry. */
-export type ToolError = { document: ToolErrorDocument; path: string; message: string };
-
-/** Build the write-rules MCP server. Kept apart from the transport so tests run it in-process. */
+/**
+ * Build the write-rules MCP server with `scaffold_gemara_control`. Kept apart from the transport so tests
+ * run it in-process. `start-mcp-server.ts` adds `submit_gemara`, so this module doesn't depend on ingest.
+ */
 export function createGemaraMcpServer(): McpServer {
   const server = new McpServer({ name: "compliance-engine-write-rules", version: "0.1.0" });
 
@@ -26,7 +23,6 @@ export function createGemaraMcpServer(): McpServer {
     },
     scaffoldGemaraControl,
   );
-
   return server;
 }
 

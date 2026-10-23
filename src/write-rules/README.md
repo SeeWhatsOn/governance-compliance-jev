@@ -10,6 +10,6 @@ flowchart LR
 | Folder | Job | Start with |
 |---|---|---|
 | `skill/` | The guide Claude follows in chat (linked from `.claude/skills/ten-factor-rule`) | `SKILL.md` |
-| `mcp-tool/` | The `scaffold_gemara_control` MCP tool: builds the control catalog, policy and sensitive activities | `gemara-tool.ts`, then `build-gemara.ts` |
+| `mcp-tool/` | The `scaffold_gemara_control` MCP tool: builds the control catalog, policy and sensitive activities. Also serves `submit_gemara` (from `src/rule-bundles/ingest/`) | `gemara-tool.ts`, then `build-gemara.ts` |
 | `check-gemara/` | Checks any Gemara document against the v1.6.0 schemas and returns `{path, message}` errors | `check-gemara.ts` |
 | `examples/` | Sample Gemara and the "never place orders" rule, used by the tests | `never-place-orders-rule.ts` |

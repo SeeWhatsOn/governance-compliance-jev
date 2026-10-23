@@ -45,7 +45,7 @@ flowchart LR
 |---|---|---|---|
 | 1. Describe a rule | Plain English | Structured control (activity, owner, policy) | Chat with the Ten Factor skill |
 | 2. Scaffold | Structured control | Gemara control, policy, sensitive activity | Gemara MCP tool |
-| 3. Ingest | Gemara JSON | Validated Gemara | `POST /engines/{id}/gemara` |
+| 3. Ingest | Gemara JSON | Validated Gemara, kept as the draft's source | `POST /engines/{id}/gemara` or MCP `submit_gemara` |
 | 4. Convert | Validated Gemara | Draft bundle: CEL, Clef questions, tests | Converter |
 | 5. Approve | Draft bundle | Live, versioned bundle + approver record | Rule store |
 | 6. Decide | FDC3 activity | Approve / Review / Block | `POST /engines/{id}/decisions` |
@@ -58,7 +58,7 @@ flowchart LR
 |---|---|---|
 | Ten Factor skill | Build | Guides the LLM through Ten Factor Governance so the rule names its activity, owner and policy |
 | Gemara MCP tool | Build | Turns structured input into Gemara and checks it against the Gemara CUE schemas |
-| Ingest | Build | Accepts Gemara JSON over REST and rejects anything invalid |
+| Ingest | Build | Accepts Gemara JSON over REST or MCP, rejects anything invalid, stores drafts with their source Gemara |
 | Converter | Build | LLM drafts CEL and tests; a draft can't be approved until it compiles and its tests pass |
 | Rule store | Both | Append-only, versioned rule bundles with who approved them and when |
 | Router | Run | Matches an activity to bundles by lookup; asks Clef only for unknowns |
@@ -100,9 +100,83 @@ bun install
 bun run mcp        # start the Gemara MCP tool (stdio)
 bun test           # unit + integration tests
 bun check          # type check
+
+# start the engine server
+ENGINE_ID=desk-1 ENGINE_API_KEYS=cio@example.com:dev-key bun start
+curl -H "Authorization: Bearer dev-key" localhost:3000/engines/desk-1
 ```
 
-The engine server (`index.ts`) is not built yet; it lands in milestone 3.
+| Env variable | Required | What it sets |
+|---|---|---|
+| `ENGINE_ID` | Yes | The one engine ID; every path is `/engines/{ENGINE_ID}/...`. Any other ID returns 404 |
+| `ENGINE_API_KEYS` | Yes | Comma-separated `email:key` pairs, e.g. `owner@x.com:key1,other@y.com:key2`. Callers send `Authorization: Bearer <key>`; missing or wrong key returns 401. The key's email is the caller: approve, reject and retire act as that email, and anyone but the control owner gets 403 |
+| `CLEF_MODEL` | No | Clef model shown in engine info (default `unconfigured`) |
+| `PORT` | No | HTTP port (default `3000`) |
+| `ENGINE_DB_PATH` | No | SQLite file (default `compliance-engine.sqlite`) |
+| `ANTHROPIC_API_KEY` | For ingest | Lets the converter call Claude. Without it `POST /gemara` validates, then answers 503 |
+| `CONVERTER_MODEL` | No | Claude model the converter drafts with (default `claude-opus-5-5`) |
+
+Tests never call Claude: they use a scripted LLM fake.
+
+## Submit Gemara (ingest)
+
+```mermaid
+sequenceDiagram
+    participant Client as REST client or MCP submit_gemara
+    participant Ingest as POST /engines/{id}/gemara
+    participant Cue as cue vet (Gemara v1.6.0)
+    participant Conv as Converter (convertGemara)
+    participant Store as Rule store + Gemara sources
+    Client->>Ingest: { controlCatalog, policy, sensitiveActivities }
+    Ingest->>Cue: Check each document
+    alt Schema errors or no accountable email
+        Ingest-->>Client: 400 { errors: [{ document, path, message }] }
+    else Valid
+        Ingest->>Conv: Validated Gemara
+        Conv-->>Ingest: Draft bundles with tests and checks
+        Ingest->>Store: addDraft per bundle, save source, one transaction
+        Ingest-->>Client: 201 { sourceId, drafts, requirements }
+    end
+```
+
+### How the converter drafts a bundle
+
+```mermaid
+flowchart LR
+    G[Validated Gemara] --> R{Requirement marked<br/>Manual in policy?}
+    R -->|yes| F[Flagged: not automatable]
+    R -->|no| L[LLM drafts CEL, declarations,<br/>policy values, Clef questions, tests]
+    Prev[(Last rejection reason<br/>for this control)] -.-> L
+    L -->|LLM: not automatable, with reason| F
+    L --> B[One bundle per control]
+    B --> C[Converter checks declarations and<br/>policy against Gemara, compiles CEL,<br/>runs every test]
+    C -->|all pass| A[approvable: true]
+    C -->|any failure| N[approvable: false<br/>approve answers 409]
+```
+
+The LLM only drafts; the converter decides `approvable`. The 201 body has:
+
+| Field | What it shows |
+|---|---|
+| `drafts[]` | Each stored draft version (CEL, declarations, policy, `clef_questions`, tests) plus `checks: { failures, tests }` |
+| `requirements[]` | Every requirement: `automated: true` with `usesClef`, `clef` and the exact `clefQuestions`, or `automated: false` with the reason (marked Manual, or the LLM found it not automatable) |
+
+When the owner rejects a draft (`POST .../reject` with body `{ "reason": "..." }`, using the owner's API key), the next submission of that control sends the reason and the rejected CEL and tests to the LLM, so it can fix them.
+
+| Route | Does |
+|---|---|
+| `POST /engines/{id}/gemara` | Body: the three Gemara documents (extra keys such as `gemaraVersion` are ignored). 201 with drafts, 400 with errors, 503 if the converter fails, 500 if `cue` is missing |
+| `GET /engines/{id}/rule-bundles/{bundleId}/versions/{v}/gemara` | The Gemara that draft version was made from |
+
+The owner of each draft is the policy's first `contacts.accountable[].email`.
+
+For the MCP tool, give the `gemara` server these env variables (it posts to the engine over HTTP). `.mcp.json` passes them through, defaulting to the quick-start engine (`http://localhost:3000`, `desk-1`, `dev-key`):
+
+| Env variable | What it sets |
+|---|---|
+| `ENGINE_URL` | Engine base URL, e.g. `http://localhost:3000` |
+| `ENGINE_ID` | Engine ID |
+| `ENGINE_API_KEY` | One of the keys in the engine's `ENGINE_API_KEYS` (just the key, without the email) |
 
 ## Write rules with Claude
 
@@ -188,6 +262,8 @@ The skill is plain Markdown: `src/write-rules/skill/SKILL.md`. Load it into any 
 
 Returns `{ gemaraVersion, controlCatalog, policy, sensitiveActivities }`. On failure it returns `isError` with `errors: [{ document, path, message }]`.
 
+`submit_gemara` takes that output as is and sends it to the engine (see [Submit Gemara](#submit-gemara-ingest)).
+
 ### Troubleshooting
 
 | Problem | Fix |
@@ -211,11 +287,15 @@ Planned layout, grouped by feature. Updated as code lands.
 
 | Folder | What's in it |
 |---|---|
-| `src/engine/` | HTTP server, engine ID config, routes |
+| `src/engine/` | HTTP server, env config, API-key auth, route wiring (`feature-routes.ts`) and the in-process test harness (`start-test-engine.ts`) |
 | `src/write-rules/` | Plain English to valid Gemara: Ten Factor skill, Gemara MCP tool and Gemara check ([folder guide](src/write-rules/README.md)) |
 | `.claude/skills/` | Links to project skills so Claude Code can find them |
-| `src/rule-bundles/` | Ingest, converter and rule store |
+| `src/rule-bundles/` | Ingest, converter and rule store, plus the rule bundle type and id rules they share with the evaluator (`rule-bundle.ts`) and JSON object narrowing (`json-object.ts`) |
+| `src/rule-bundles/ingest/` | `POST /gemara` and `submit_gemara` MCP tool: validate, call the converter port (`GemaraConverter` on `EngineDeps.convertGemara`), store drafts with their source Gemara |
+| `src/rule-bundles/converter/` | The converter: `LlmDrafter` interface (Claude over `fetch`, plus a test fake), bundle assembly, declaration and policy checks against Gemara (`check-draft-inputs.ts`), compile and test checks, retry with the last rejection reason |
+| `src/rule-bundles/store/` | Append-only SQLite rule store (`RuleStore` interface, [ADR 0002](docs/adr/0002-sqlite-rule-store.md)) and the list, fetch, approve, reject and retire routes |
 | `src/decisions/` | Router, Clef adapter, CEL evaluator, aggregator, evidence store |
+| `src/decisions/cel/` | CEL compile (name check) and evaluation, bundle test runner, the compile-and-test check (`check-bundle.ts`) the converter runs and approve re-runs, worst-wins aggregation |
 | `schemas/gemara/` | Gemara v1.6.0 CUE schemas, vendored unchanged (Apache-2.0) |
 | `tests/e2e/` | End-to-end suite |
 | `docs/` | Spec and decision records (`docs/adr/`) |

@@ -1,7 +1,7 @@
 ---
 name: ten-factor-rule
 description: Turn a plain-English governance rule for an AI agent into validated Gemara, guided by Ten Factor Governance. Use when a control owner describes a rule, control or policy for what an agent may or must not do (e.g. "our AI assistant must never place orders").
-allowed-tools: mcp__gemara__scaffold_gemara_control
+allowed-tools: mcp__gemara__scaffold_gemara_control mcp__gemara__submit_gemara
 ---
 
 # Ten Factor rule
@@ -47,3 +47,5 @@ Done when the tool returns no errors.
 ## 4. Report
 
 Show the owner a short table: control id, owner, sensitive activity, each requirement with its mode, policy values, guidance. Then offer the three Gemara documents (control catalog, policy, sensitive activities) as JSON. Everything is a draft until a person approves it in the engine.
+
+When the owner asks to send it to the engine, call `mcp__gemara__submit_gemara` with the tool's output as returned. Show the draft bundle ids and versions it returns, and say the owner approves them in the engine. On `isError`, fix the fields it names (as in step 3) or show the error if the engine isn't configured.

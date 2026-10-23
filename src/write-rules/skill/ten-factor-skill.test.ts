@@ -3,6 +3,7 @@ import { neverPlaceOrdersRule } from "../examples/never-place-orders-rule";
 import { closeClients, connect, errorsOf, textOf } from "../mcp-tool/mcp-test-client";
 import { checkGemaraDocument } from "../check-gemara/check-gemara";
 import type { GemaraDocuments } from "../mcp-tool/build-gemara";
+import { registerSubmitGemaraTool } from "../../rule-bundles/ingest/submit-gemara-tool";
 
 // Scripted runs of the tool calls the Ten Factor skill makes. The chat itself is not tested.
 
@@ -14,7 +15,8 @@ describe("Ten Factor skill", () => {
   test("every MCP tool the skill names is served by the Gemara MCP server", async () => {
     const skill = await Bun.file(SKILL_FILE).text();
     const named = [...skill.matchAll(/mcp__gemara__([a-z_]+)/g)].map((match) => match[1] ?? "");
-    const mcp = await connect();
+    // Both tools, as start-mcp-server.ts registers them.
+    const mcp = await connect((server) => registerSubmitGemaraTool(server, undefined));
     const served = (await mcp.listTools()).tools.map((tool) => tool.name);
 
     expect(named.length).toBeGreaterThan(0);

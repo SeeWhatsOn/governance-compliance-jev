@@ -1,18 +1,18 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { z } from "zod";
-import { createClefClient } from "../decisions/clef/cloudflare-clef.ts";
-import type { Decision } from "../decisions/decide/decision.ts";
-import type { BundleTestReport } from "../decisions/cel/run-bundle-tests.ts";
-import { chatMessageActivity } from "../rule-bundles/converter/converter-test-engine.ts";
-import type { BundleVersion } from "../rule-bundles/store/rule-store.ts";
-import { neverPlaceOrdersRule } from "../write-rules/examples/never-place-orders-rule.ts";
+import { createClefClient } from "../../src/decisions/clef/cloudflare-clef.ts";
+import type { Decision } from "../../src/decisions/decide/decision.ts";
+import type { BundleTestReport } from "../../src/decisions/cel/run-bundle-tests.ts";
+import { chatMessageActivity } from "../../src/rule-bundles/converter/converter-test-engine.ts";
+import type { BundleVersion } from "../../src/rule-bundles/store/rule-store.ts";
+import { neverPlaceOrdersRule } from "../../src/write-rules/examples/never-place-orders-rule.ts";
 import {
   structuredControlShape,
   type GemaraDocuments,
-} from "../write-rules/mcp-tool/build-gemara.ts";
-import { closeClients, connect } from "../write-rules/mcp-tool/mcp-test-client.ts";
+} from "../../src/write-rules/mcp-tool/build-gemara.ts";
+import { closeClients, connect } from "../../src/write-rules/mcp-tool/mcp-test-client.ts";
 import { e2eSkipReason, startE2eTarget, type E2eTarget } from "./e2e-target.ts";
-import { startEngine } from "./start-engine.ts";
+import { startEngine } from "../../src/engine/start-engine.ts";
 
 // e2e: the demo loop with the real LLM and the real Clef. A structured rule (what the Ten Factor skill
 // hands over after the chat) is scaffolded by the MCP tool, converted, approved, then every seam A case

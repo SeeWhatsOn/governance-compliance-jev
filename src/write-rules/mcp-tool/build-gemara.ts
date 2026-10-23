@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { activityKindGroups, activityKinds } from "../../gemara/activity-kinds.ts";
 import { GEMARA_VERSION } from "../check-gemara/check-gemara";
 
 // Stable ids are lower-case kebab-case so they survive copying between systems.
@@ -8,19 +9,6 @@ const kebabId = z
     /^[a-z0-9]+(-[a-z0-9]+)*$/,
     "use lower-case kebab-case, e.g. apa-ctl-006-execute-prohibit",
   );
-
-/** Whether an activity id is an FDC3 intent name or an FDC3 context type. */
-export const activityKinds = ["intent", "contextType"] as const;
-
-/** Which kind of FDC3 activity an id names. */
-export type ActivityKind = (typeof activityKinds)[number];
-
-// Gemara has no field for this, so the sensitive-activity catalog files each capability under one of these groups.
-/** The capability group that records each activity kind. */
-export const activityKindGroups: Record<ActivityKind, { id: string; title: string }> = {
-  intent: { id: "fdc3-intents", title: "FDC3 intents" },
-  contextType: { id: "fdc3-context-types", title: "FDC3 context types" },
-};
 
 const activityShape = z.object({
   id: z

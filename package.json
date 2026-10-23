@@ -14,7 +14,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "test": "bun test",
-    "test:e2e": "bun test --timeout 180000 ./src/decisions/clef/cloudflare-clef.e2e.ts ./src/engine/full-loop.e2e.ts",
+    "test:e2e": "bun test --timeout 180000 ./src/decisions/clef/cloudflare-clef.e2e.ts ./tests/e2e/full-loop.e2e.ts",
     "ci": "bun run format:check && bun run lint && bun run typecheck && bun run test"
   },
   "dependencies": {

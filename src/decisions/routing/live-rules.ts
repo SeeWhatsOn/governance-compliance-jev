@@ -6,11 +6,7 @@ import {
 import type { GemaraSourceStore } from "../../rule-bundles/ingest/gemara-source-store.ts";
 import { isJsonObject, type JsonObject } from "../../rule-bundles/json-object.ts";
 import type { BundleVersion, RuleStore } from "../../rule-bundles/store/rule-store.ts";
-import {
-  activityKindGroups,
-  activityKinds,
-  type ActivityKind,
-} from "../../write-rules/mcp-tool/build-gemara.ts";
+import { activityKindOfGroup, type ActivityKind } from "../../gemara/activity-kinds.ts";
 
 /** A Gemara document a decision log points back to (its `metadata.id`, title and version). */
 export type GemaraDocumentRef = { id: string; title: string; version: string };
@@ -152,7 +148,7 @@ function kindsOf(sensitiveActivities: JsonObject): Record<string, ActivityKind> 
     : [];
   const kinds: Record<string, ActivityKind> = {};
   for (const { id, group } of capabilities) {
-    const kind = activityKinds.find((k) => activityKindGroups[k].id === group);
+    const kind = activityKindOfGroup(group);
     if (typeof id === "string" && id.trim() && kind) kinds[id.trim()] = kind;
   }
   return kinds;

@@ -36,6 +36,6 @@ flowchart LR
 ## Consequences
 
 - One machine only: two would each write their own SQLite file. `fly.toml` turns off auto-stop and auto-start.
-- Every engine path needs an API key, and Fly checks can't send a secret. Fly checks the TCP port; the image's `HEALTHCHECK` calls `GET /engines/{engineId}` with a key from inside the container (`src/engine/health-check.ts`).
+- Fly and the image `HEALTHCHECK` call a public `GET /health`. Every `/engines/{engineId}` path needs an API key, and Fly checks can't send a secret, so `/health` sits outside them. It shows only `{"status":"ok"}`, never the engine ID, and answers 503 when the database can't be read. This is the usual pattern (a public health check showing status only, real info behind auth); the issue asked for the check to hit `GET /engines/{engineId}`, which would mean a key in `fly.toml`.
 - The image runs as root, because Fly mounts the volume root-owned.
 - Moving to Hetzner later needs only Docker and the same env: the image and Litestream setup don't change.

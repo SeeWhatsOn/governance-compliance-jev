@@ -25,8 +25,9 @@ ENV PORT=3000 \
 EXPOSE 3000
 # Runs as root: Fly mounts the /data volume root-owned, and the engine must write its database there.
 
+# busybox wget ships with Alpine; /health needs no key and fails when the database can't be read.
 HEALTHCHECK --interval=30s --timeout=6s --start-period=10s \
-  CMD ["bun", "src/engine/health-check.ts"]
+  CMD wget -q -O /dev/null "http://localhost:$PORT/health" || exit 1
 
 # With a backup bucket set: restore the database if the volume is empty, then run the engine under
 # Litestream so every write is replicated. Without one (a local run), just start the engine.

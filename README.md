@@ -365,7 +365,7 @@ Returns `{ gemaraVersion, controlCatalog, policy, sensitiveActivities }`. On fai
 | Integration | The REST API and MCP tool, with in-memory SQLite                                                                   | Clef and LLM fakes                |
 | E2E         | The full loop, from rule to traced decision (`bun run test:e2e`, `*.e2e.ts` files are not picked up by `bun test`) | Real Clef and LLM, run separately |
 
-The e2e suite (`src/engine/full-loop.e2e.ts`) scaffolds the demo rule with the MCP tool, has the real converter draft it, approves it, then runs the spec's seam A cases with real Clef and traces a decision to its control and approver.
+The e2e suite (`tests/e2e/full-loop.e2e.ts`) scaffolds the demo rule with the MCP tool, has the real converter draft it, approves it, then runs the spec's seam A cases with real Clef and traces a decision to its control and approver.
 
 | Run it against                  | Set                                                                                                        |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -402,6 +402,7 @@ fly secrets set \
   LITESTREAM_ENDPOINT=https://<cloudflare-account-id>.r2.cloudflarestorage.com \
   LITESTREAM_ACCESS_KEY_ID=... LITESTREAM_SECRET_ACCESS_KEY=...
 fly deploy
+curl https://compliance-engine.fly.dev/health   # public: {"status":"ok"}
 curl -H "Authorization: Bearer <key>" https://compliance-engine.fly.dev/engines/desk-1
 ```
 
@@ -424,7 +425,7 @@ Planned layout, grouped by feature. Updated as code lands.
 
 | Folder                        | What's in it                                                                                                                                                                                                                                |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/engine/`                 | HTTP server, env config, API-key auth, route wiring (`feature-routes.ts`), production deps from env (`deps-from-env.ts`), the container health check, the in-process test harness (`start-test-engine.ts`) and the full-loop e2e suite      |
+| `src/engine/`                 | HTTP server, env config, API-key auth, route wiring (`feature-routes.ts`), production deps from env (`deps-from-env.ts`), the public `GET /health` and the in-process test harness (`start-test-engine.ts`)                                 |
 | `src/write-rules/`            | Plain English to valid Gemara: Ten Factor skill, Gemara MCP tool and Gemara check ([folder guide](src/write-rules/README.md))                                                                                                               |
 | `.claude/skills/`             | Links to project skills so Claude Code can find them                                                                                                                                                                                        |
 | `src/rule-bundles/`           | Ingest, converter and rule store, plus the rule bundle type and id rules they share with the evaluator (`rule-bundle.ts`) and JSON object narrowing (`json-object.ts`)                                                                      |
@@ -440,5 +441,7 @@ Planned layout, grouped by feature. Updated as code lands.
 | `schemas/gemara/`             | Gemara v1.6.0 CUE schemas, vendored unchanged (Apache-2.0)                                                                                                                                                                                  |
 | `.github/workflows/`          | CI: format check, lint, type check and tests on every PR                                                                                                                                                                                    |
 | `.github/hooks/`              | Pre-commit hook: runs `bun run ci` before every commit                                                                                                                                                                                      |
+| `src/gemara/`                 | How our Gemara records things Gemara has no field for, shared by the scaffolder and the engine (`activity-kinds.ts`: intent or context type)                                                                                                |
+| `tests/e2e/`                  | The full-loop e2e suite (`full-loop.e2e.ts`) and where it runs: in-process or a deployed engine (`e2e-target.ts`)                                                                                                                           |
 | Repo root                     | `Dockerfile`, `fly.toml` and `litestream.yml` for the deploy ([ADR 0006](docs/adr/0006-host-on-fly.md))                                                                                                                                     |
 | `docs/`                       | Spec and decision records (`docs/adr/`)                                                                                                                                                                                                     |

@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
-import { depsFromEnv } from "./deps-from-env.ts";
-import type { EngineDeps } from "./engine-deps.ts";
-import { startEngine } from "./start-engine.ts";
+import { depsFromEnv } from "../../src/engine/deps-from-env.ts";
+import type { EngineDeps } from "../../src/engine/engine-deps.ts";
+import { startEngine } from "../../src/engine/start-engine.ts";
 
 // Where the e2e suite sends its calls. With E2E_ENGINE_URL set it is a deployed engine; otherwise it is
 // this engine started in-process on in-memory SQLite, wired from env like index.ts (real LLM, real Clef).

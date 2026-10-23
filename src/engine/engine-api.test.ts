@@ -88,3 +88,22 @@ test("a feature's routes are served under its engine ID", async () => {
   expect(await right.json()).toEqual({ engineId: "desk-1", word: "hi" });
   expect(wrong.status).toBe(404);
 });
+
+test("GET /health needs no API key and shows only status, never the engine ID", async () => {
+  engine = await startTestEngine({ engineId: "desk-1" });
+
+  const res = await fetch(`${engine.baseUrl}/health`);
+
+  expect(res.status).toBe(200);
+  expect(await res.json()).toEqual({ status: "ok" });
+});
+
+test("GET /health answers 503 when the engine can no longer read its database", async () => {
+  engine = await startTestEngine({ engineId: "desk-1" });
+  engine.deps.db.close();
+
+  const res = await fetch(`${engine.baseUrl}/health`);
+
+  expect(res.status).toBe(503);
+  expect(await res.json()).toEqual({ status: "unavailable" });
+});

@@ -25,13 +25,13 @@ auto_stop_machines = "off"
 auto_start_machines = false
 min_machines_running = 1
 
-# Every engine path needs an API key and Fly checks can't send a secret, so Fly checks the port; the
-# image's HEALTHCHECK calls GET /engines/{engineId} with a key from inside the container.
-[checks.engine_port]
-type = "tcp"
-port = 3000
+# /health is public and shows only a status; it fails when the engine can't read its database.
+[[http_service.checks]]
 grace_period = "10s"
 interval = "30s"
+timeout = "5s"
+method = "GET"
+path = "/health"
 
 [[vm]]
 size = "shared-cpu-1x"

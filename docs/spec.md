@@ -363,7 +363,8 @@ No existing codebase yet. The `apa-ctl-006` prototype rule bundle and its six pa
 | Gemara version  | v1.6.0, validated with the official `cue` CLI; input is JSON only |
 | CEL library     | `@bufbuild/cel`                                                   |
 | Storage         | SQLite via `bun:sqlite`                                           |
-| Hosting         | Docker on Fly.io or Hetzner, Litestream backups (#15)             |
+| Hosting         | Docker on Fly.io, Litestream backups to R2 (ADR 0006)             |
+| Health check    | Public `GET /health`, status only, outside `/engines/{engineId}`  |
 
 ## Reference material
 

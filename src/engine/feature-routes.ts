@@ -1,3 +1,4 @@
+import { decisionRoutes } from "../decisions/decide/decision-routes.ts";
 import { gemaraIngestRoutes } from "../rule-bundles/ingest/gemara-ingest-routes.ts";
 import { ruleStoreRoutes } from "../rule-bundles/store/rule-store-routes.ts";
 import { engineInfoRoutes } from "./engine-info-routes.ts";
@@ -11,4 +12,5 @@ export const featureRoutes: EngineRoute[] = [
   ...engineInfoRoutes,
   ...ruleStoreRoutes,
   ...gemaraIngestRoutes,
+  ...decisionRoutes,
 ];

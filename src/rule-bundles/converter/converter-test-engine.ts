@@ -1,6 +1,7 @@
 import { Database } from "bun:sqlite";
 import { expect } from "bun:test";
 import { z } from "zod";
+import type { Clef } from "../../decisions/clef/clef.ts";
 import { startTestEngine, type TestEngine } from "../../engine/start-test-engine.ts";
 import { neverPlaceOrdersRule } from "../../write-rules/examples/never-place-orders-rule.ts";
 import { buildGemara, structuredControlShape } from "../../write-rules/mcp-tool/build-gemara.ts";
@@ -24,9 +25,10 @@ export const ar02 = "apa-ctl-006-execute-prohibit.ar02";
 
 let engine: TestEngine | undefined;
 
-/** Starts the engine with the real converter driven by a fake LLM that answers with `script`. */
+/** Starts the engine with the real converter driven by a fake LLM that answers with `script`, and optionally a Clef fake. */
 export async function startConverterEngine(
   script: (request: DraftRequest) => DraftReply,
+  options: { clef?: Clef } = {},
 ): Promise<{ e: TestEngine; llm: FakeLlmDrafter }> {
   const db = new Database(":memory:");
   const ruleStore = createSqliteRuleStore(db);
@@ -37,6 +39,7 @@ export async function startConverterEngine(
       db,
       ruleStore,
       convertGemara: createGemaraConverter({ drafter: llm.drafter, ruleStore }),
+      ...(options.clef ? { clef: options.clef } : {}),
     },
   });
   return { e: engine, llm };

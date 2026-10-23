@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { createFakeClef } from "../decisions/clef/fake-clef.ts";
 import { startTestEngine, type TestEngine } from "./start-test-engine.ts";
 
 let engine: TestEngine | undefined;
@@ -8,8 +9,11 @@ afterEach(async () => {
   engine = undefined;
 });
 
-test("GET /engines/{engineId} returns engine info", async () => {
-  engine = await startTestEngine({ engineId: "desk-1", clefModel: "clef-fake-1" });
+test("GET /engines/{engineId} returns engine info, with the model the engine's Clef is pinned to", async () => {
+  engine = await startTestEngine({
+    engineId: "desk-1",
+    deps: { clef: createFakeClef({ model: "clef-fake-1" }).clef },
+  });
 
   const res = await engine.request("/engines/desk-1");
 

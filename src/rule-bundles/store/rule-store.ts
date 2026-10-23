@@ -8,7 +8,7 @@ export type NewDraft = {
   bundle: DraftBundle;
   /** Email of the control's owner (policy `contacts.accountable[].email`). Only they can approve. */
   controlOwner: string;
-  /** False when the draft failed to compile or its tests failed (#7). Such drafts can't be approved. */
+  /** False when the draft failed to compile or its tests failed. Such drafts can't be approved. */
   approvable: boolean;
 };
 

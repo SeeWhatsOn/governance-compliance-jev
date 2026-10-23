@@ -24,13 +24,18 @@ describe("evaluateRequirement", () => {
     const outcome = evaluateRequirement(withExpression("'Approve'"), "r1", {});
     expect(outcome).toEqual({
       ok: false,
+      kind: "failed",
       error: "r1: expression must return Passed, Needs Review, Failed, Not Applicable",
     });
   });
 
   test("an unknown requirement is an error", () => {
     const outcome = evaluateRequirement(apaRule006Bundle, "nope", {});
-    expect(outcome).toEqual({ ok: false, error: 'Bundle apa-rule-006 has no requirement "nope"' });
+    expect(outcome).toEqual({
+      ok: false,
+      kind: "failed",
+      error: 'Bundle apa-rule-006 has no requirement "nope"',
+    });
   });
 
   test("a syntax error is reported, not thrown", () => {
@@ -44,15 +49,20 @@ describe("evaluateRequirement", () => {
     const outcome = evaluateRequirement(withExpression(expression), "r1", {
       "actor.type": "human",
     });
-    expect(outcome).toEqual({ ok: false, error: 'r1: undeclared variable "actor.role"' });
+    expect(outcome).toEqual({
+      ok: false,
+      kind: "failed",
+      error: 'r1: undeclared variable "actor.role"',
+    });
   });
 
-  test("a declared input that is missing is an error", () => {
+  test("a declared input that is missing is a missing-input error", () => {
     const outcome = evaluateRequirement(apaRule006Bundle, "apa-ctl-006-execute-prohibit.ar01", {
       "actor.type": "agent",
     });
     expect(outcome).toEqual({
       ok: false,
+      kind: "missing-input",
       error: "apa-ctl-006-execute-prohibit.ar01: unresolved attribute",
     });
   });

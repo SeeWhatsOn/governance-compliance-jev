@@ -10,7 +10,8 @@ export const engineInfoRoutes: EngineRoute[] = [
         engineId: config.engineId,
         version: config.version,
         liveBundleCount: deps.ruleStore.liveBundleCount(),
-        clefModel: config.clefModel,
+        // The model the running Clef client is pinned to, so it can't drift from what decisions use.
+        clefModel: deps.clef.model,
       });
     },
   },

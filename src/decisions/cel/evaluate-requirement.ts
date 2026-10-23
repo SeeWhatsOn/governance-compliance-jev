@@ -6,8 +6,13 @@ import {
   type RuleBundle,
 } from "../../rule-bundles/rule-bundle.ts";
 
+/** Why CEL could not evaluate: a declared input was not supplied, or anything else that went wrong. */
+export type EvaluationErrorKind = "missing-input" | "failed";
+
 /** A requirement's result, or why it could not be evaluated. */
-export type Evaluation = { ok: true; result: RequirementResult } | { ok: false; error: string };
+export type Evaluation =
+  | { ok: true; result: RequirementResult }
+  | { ok: false; kind: EvaluationErrorKind; error: string };
 
 function isRequirementResult(value: unknown): value is RequirementResult {
   return requirementResults.some((result) => result === value);
@@ -21,12 +26,16 @@ export function evaluateRequirement(
 ): Evaluation {
   // Compile first: CEL short-circuits, so an undeclared name could otherwise go unnoticed at run time.
   const compileError = compileRequirement(bundle, requirementId);
-  if (compileError !== undefined) return { ok: false, error: compileError };
+  if (compileError !== undefined) return { ok: false, kind: "failed", error: compileError };
   const expression = bundle.requirements[requirementId]?.expression ?? "";
 
   const policy = toCelInput(bundle.policy);
   if (policy === undefined)
-    return { ok: false, error: `Bundle ${bundle.id} policy holds a value CEL cannot read` };
+    return {
+      ok: false,
+      kind: "failed",
+      error: `Bundle ${bundle.id} policy holds a value CEL cannot read`,
+    };
   const bindings: Record<string, CelInput> = { policy };
 
   // Bind only declared inputs, so an undeclared name in the expression stays unresolved.
@@ -34,7 +43,7 @@ export function evaluateRequirement(
     if (!(name in input)) continue;
     const value = toCelInput(input[name]);
     if (value === undefined)
-      return { ok: false, error: `Input "${name}" holds a value CEL cannot read` };
+      return { ok: false, kind: "failed", error: `Input "${name}" holds a value CEL cannot read` };
     bindings[name] = value;
   }
 
@@ -45,13 +54,19 @@ export function evaluateRequirement(
     // Already compiled, so this is a backstop: the decision path must get an error, never a throw.
     return {
       ok: false,
+      kind: "failed",
       error: `${requirementId}: ${error instanceof Error ? error.message : String(error)}`,
     };
   }
-  if (isCelError(output)) return { ok: false, error: `${requirementId}: ${output.message}` };
+  if (isCelError(output)) {
+    // CEL reports a declared name with no bound value as an "unresolved attribute".
+    const kind = output.message.includes("unresolved attribute") ? "missing-input" : "failed";
+    return { ok: false, kind, error: `${requirementId}: ${output.message}` };
+  }
   if (!isRequirementResult(output)) {
     return {
       ok: false,
+      kind: "failed",
       error: `${requirementId}: expression must return ${requirementResults.join(", ")}`,
     };
   }

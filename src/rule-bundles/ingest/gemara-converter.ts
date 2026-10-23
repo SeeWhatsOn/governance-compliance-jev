@@ -41,7 +41,7 @@ export type Conversion = {
 };
 
 /**
- * Port to the converter (#7): turns schema-valid Gemara into draft bundles with their CEL and tests.
+ * Port to the converter: turns schema-valid Gemara into draft bundles with their CEL and tests.
  * Ingest calls it only after validation passes. `createGemaraConverter` is the LLM one; tests may use a fake.
  */
 export type GemaraConverter = (gemara: GemaraSubmission) => Promise<Conversion>;

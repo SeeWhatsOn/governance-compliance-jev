@@ -12,6 +12,10 @@ export type GemaraRequirement = {
   recommendation?: string;
   parameters: DraftParameter[];
   manual: boolean;
+  /** Sensitive activities (FDC3 intents or context types) the requirement applies to; the router matches on these. */
+  applicability: string[];
+  /** Id of the policy assessment plan for this requirement, when the policy has one. */
+  planId?: string;
 };
 
 /** One control and its assessment requirements. */
@@ -42,7 +46,7 @@ function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 }
 
-type Plan = { parameters: DraftParameter[]; manual: boolean };
+type Plan = { parameters: DraftParameter[]; manual: boolean; planId?: string };
 
 /** Policy assessment plans keyed by requirement id. */
 function readPlans(policy: JsonObject): Map<string, Plan> {
@@ -58,7 +62,12 @@ function readPlans(policy: JsonObject): Map<string, Plan> {
     }));
     // Manual only when a person must check it: some method is Manual and none is Automated.
     const manual = modes.includes("Manual") && !modes.includes("Automated");
-    plans.set(trimmedString(plan["requirement-id"]), { parameters, manual });
+    const planId = trimmedString(plan.id);
+    plans.set(trimmedString(plan["requirement-id"]), {
+      parameters,
+      manual,
+      ...(planId ? { planId } : {}),
+    });
   }
   return plans;
 }
@@ -81,6 +90,7 @@ export function readGemaraControls(gemara: GemaraSubmission): GemaraReading {
         id,
         text: trimmedString(req.text),
         ...(recommendation ? { recommendation } : {}),
+        applicability: strings(req.applicability),
         ...plan,
       };
     }),

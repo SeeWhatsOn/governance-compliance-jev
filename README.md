@@ -41,16 +41,17 @@ flowchart LR
 
 ### Data flow, step by step
 
-| Step               | Data in            | Data out                                     | Where it lives                                     |
-| ------------------ | ------------------ | -------------------------------------------- | -------------------------------------------------- |
-| 1. Describe a rule | Plain English      | Structured control (activity, owner, policy) | Chat with the Ten Factor skill                     |
-| 2. Scaffold        | Structured control | Gemara control, policy, sensitive activity   | Gemara MCP tool                                    |
-| 3. Ingest          | Gemara JSON        | Validated Gemara, kept as the draft's source | `POST /engines/{id}/gemara` or MCP `submit_gemara` |
-| 4. Convert         | Validated Gemara   | Draft bundle: CEL, Clef questions, tests     | Converter                                          |
-| 5. Approve         | Draft bundle       | Live, versioned bundle + approver record     | Rule store                                         |
-| 6. Decide          | FDC3 activity      | Approve / Review / Block                     | `POST /engines/{id}/decisions`                     |
-| 7. Record          | Decision           | Gemara evaluation log                        | Evidence store                                     |
-| 8. Trace           | Decision ID        | Control, policy, owner, approver             | `GET /engines/{id}/decisions/{id}`                 |
+| Step               | Data in                      | Data out                                     | Where it lives                                     |
+| ------------------ | ---------------------------- | -------------------------------------------- | -------------------------------------------------- |
+| 1. Describe a rule | Plain English                | Structured control (activity, owner, policy) | Chat with the Ten Factor skill                     |
+| 2. Scaffold        | Structured control           | Gemara control, policy, sensitive activity   | Gemara MCP tool                                    |
+| 3. Ingest          | Gemara JSON                  | Validated Gemara, kept as the draft's source | `POST /engines/{id}/gemara` or MCP `submit_gemara` |
+| 4. Convert         | Validated Gemara             | Draft bundle: CEL, Clef questions, tests     | Converter                                          |
+| 5. Approve         | Draft bundle                 | Live, versioned bundle + approver record     | Rule store                                         |
+| 6. Decide          | FDC3 activity                | Approve / Review / Block                     | `POST /engines/{id}/decisions`                     |
+| 7. Record          | Decision                     | Gemara evaluation log                        | Evidence store                                     |
+| 8. Trace           | Decision ID                  | Control, policy, owner, approver             | `GET /engines/{id}/decisions/{id}`                 |
+| 9. Analyse         | Control, outcome, date range | Matching decisions                           | `GET /engines/{id}/decisions`                      |
 
 ### What each part does
 
@@ -102,22 +103,25 @@ bun test           # unit + integration tests
 bun run typecheck  # type check (bun check)
 bun run lint       # oxlint
 bun run format     # oxfmt (format:check to only check)
-bun run ci         # everything CI runs: format check, lint, type check, tests
+bun run ci         # everything CI and the pre-commit hook run
+bun run test:e2e   # real Clef check; skips without CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN
 
 # start the engine server
 ENGINE_ID=desk-1 ENGINE_API_KEYS=cio@example.com:dev-key bun start
 curl -H "Authorization: Bearer dev-key" localhost:3000/engines/desk-1
 ```
 
-| Env variable        | Required   | What it sets                                                                                                                                                                                                                                                                      |
-| ------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ENGINE_ID`         | Yes        | The one engine ID; every path is `/engines/{ENGINE_ID}/...`. Any other ID returns 404                                                                                                                                                                                             |
-| `ENGINE_API_KEYS`   | Yes        | Comma-separated `email:key` pairs, e.g. `owner@x.com:key1,other@y.com:key2`. Callers send `Authorization: Bearer <key>`; missing or wrong key returns 401. The key's email is the caller: approve, reject and retire act as that email, and anyone but the control owner gets 403 |
-| `CLEF_MODEL`        | No         | Clef model shown in engine info (default `unconfigured`)                                                                                                                                                                                                                          |
-| `PORT`              | No         | HTTP port (default `3000`)                                                                                                                                                                                                                                                        |
-| `ENGINE_DB_PATH`    | No         | SQLite file (default `compliance-engine.sqlite`)                                                                                                                                                                                                                                  |
-| `ANTHROPIC_API_KEY` | For ingest | Lets the converter call Claude. Without it `POST /gemara` validates, then answers 503                                                                                                                                                                                             |
-| `CONVERTER_MODEL`   | No         | Claude model the converter drafts with (default `claude-opus-5-5`)                                                                                                                                                                                                                |
+| Env variable                                    | Required   | What it sets                                                                                                                                                                                                                                                                      |
+| ----------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ENGINE_ID`                                     | Yes        | The one engine ID; every path is `/engines/{ENGINE_ID}/...`. Any other ID returns 404                                                                                                                                                                                             |
+| `ENGINE_API_KEYS`                               | Yes        | Comma-separated `email:key` pairs, e.g. `owner@x.com:key1,other@y.com:key2`. Callers send `Authorization: Bearer <key>`; missing or wrong key returns 401. The key's email is the caller: approve, reject and retire act as that email, and anyone but the control owner gets 403 |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | For Clef   | Turn on the real Clef (Workers AI). Set both or neither. Without them Clef-backed rules give Review                                                                                                                                                                               |
+| `CLEF_MODEL`                                    | No         | Pinned Clef model: `clef-flash` (default) or `clef`. Shown in engine info ([ADR 0005](docs/adr/0005-clef-model-pinning.md))                                                                                                                                                       |
+| `CLEF_TIMEOUT_MS`                               | No         | How long one Clef call may take before it counts as unavailable (default `2000`)                                                                                                                                                                                                  |
+| `PORT`                                          | No         | HTTP port (default `3000`)                                                                                                                                                                                                                                                        |
+| `ENGINE_DB_PATH`                                | No         | SQLite file (default `compliance-engine.sqlite`)                                                                                                                                                                                                                                  |
+| `ANTHROPIC_API_KEY`                             | For ingest | Lets the converter call Claude. Without it `POST /gemara` validates, then answers 503                                                                                                                                                                                             |
+| `CONVERTER_MODEL`                               | No         | Claude model the converter drafts with (default `claude-opus-5-5`)                                                                                                                                                                                                                |
 
 Tests never call Claude: they use a scripted LLM fake.
 
@@ -180,6 +184,82 @@ For the MCP tool, give the `gemara` server these env variables (it posts to the 
 | `ENGINE_URL`     | Engine base URL, e.g. `http://localhost:3000`                                       |
 | `ENGINE_ID`      | Engine ID                                                                           |
 | `ENGINE_API_KEY` | One of the keys in the engine's `ENGINE_API_KEYS` (just the key, without the email) |
+
+## Decide on an activity
+
+```mermaid
+sequenceDiagram
+    participant Sail as Sail (desktop agent)
+    participant API as POST /engines/{id}/decisions
+    participant Router as Router (lookup)
+    participant Clef as Clef adapter
+    participant CEL as CEL evaluator
+    participant Log as Decision store
+    Sail->>API: { kind, sourceAppId, intent, context, targetAppId?, correlationId }
+    API->>Router: Live bundles + their approved Gemara
+    Router-->>API: Matched requirements, or unknown
+    opt Unknown or invalid, and a policy sets a routing threshold
+        API->>Clef: One call: routing question (activities + none) and every candidate rule's questions
+        Clef-->>API: Chosen activity + confidence, scores
+    end
+    alt Still unknown (Clef unsure, none, down, or no threshold)
+        API->>Log: Review, engine-activity-routing evaluation
+    else Known, or Clef above the policy threshold (routedBy clef)
+        opt A matched requirement uses Clef (and Clef was not already asked)
+            API->>Clef: One call: intent + context, every question from every matched bundle
+            Clef-->>API: Scores by question id, or timeout / unavailable
+        end
+        API->>CEL: Each matched requirement (actor, intent, context, facts = scores, policy)
+        CEL-->>API: Passed / Needs Review / Failed / Not Applicable
+        API->>Log: Worst result wins, one Gemara evaluation log
+    end
+    API-->>Sail: { outcome, decisionId, engineId, message, applied, evaluationLog }
+```
+
+| Field           | Notes                                                                                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`          | `raiseIntent` (needs `intent`, optional `targetAppId`) or `broadcast`                                                                                          |
+| `sourceAppId`   | The engine decides the actor type: an app listed in any live bundle's policy `scope.in.technologies` is an agent; anything else is human                       |
+| `context`       | FDC3 context, checked against the FDC3 2.2 context schema (base rules plus the required fields of common standard types); an invalid one is treated as unknown |
+| `correlationId` | Caller's ID, echoed back and logged                                                                                                                            |
+
+**Routing.** Known activities are FDC3 2.2 standard intents and context types, plus any listed in a live control's Gemara `applicability`.
+
+| Situation                                                                                  | What happens                                                                                                                  | Outcome                                                                                       |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Known activity                                                                             | Matching rules run; `routedBy: "lookup"`                                                                                      | CEL decides                                                                                   |
+| Unknown or invalid, and some policy sets `routing-confidence-above` (0 to 1; highest wins) | Clef gets a routing question (those activities plus `none`) in the same single call as every candidate rule's score questions | See below                                                                                     |
+| Clef's confidence is above the chosen activity's threshold                                 | That activity's rules run, and CEL sees the activity as the intent Clef chose; `routedBy: "clef"`                             | CEL decides, but a Passed or Not Applicable with no Clef score behind it becomes Needs Review |
+| Clef unsure, picks `none`, is down, or no policy sets a threshold                          | Logged under `engine-activity-routing`                                                                                        | Review                                                                                        |
+| A requirement CEL can't evaluate (e.g. a missing input)                                    | Logged with the CEL error                                                                                                     | Review                                                                                        |
+
+The routing guess only picks rules; it never approves on its own. Every routed decision logs a `ClefRouting` evidence entry (choice, confidence, threshold, model, status). `GET /engines/{id}/decisions/{decisionId}` returns the same body later.
+
+**Clef scores.**
+
+| Topic                              | Behaviour                                                                                                                                                                                    |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| When Clef is asked                 | At most once per decision, and only when a matched requirement has `uses_clef` (or routing is needed)                                                                                        |
+| What CEL sees                      | Scores as `facts.<question id>`; thresholds stay in the bundle's `policy`                                                                                                                    |
+| Timeout, outage or a missing score | Review, never Approve                                                                                                                                                                        |
+| Evidence                           | Each Clef-backed assessment log gets a `ClefScores` entry: question set, bundle version (the question set's version), questions, model, scores, status, timings                              |
+| Model                              | Cloudflare Workers AI with the pinned model name; it has no fixed weights version, so the log records the model Clef reports plus the time ([ADR 0005](docs/adr/0005-clef-model-pinning.md)) |
+| No Cloudflare credentials          | The engine runs with no Clef, so Clef-backed rules give Review                                                                                                                               |
+
+Every Review `message` is one short line naming the control, requirement and cause, e.g. `Needs review: apa-ctl-006-execute-prohibit (ar02) could not be evaluated: no Clef score.` The raw CEL error stays in the evaluation log.
+
+Each entry in `applied` traces back: `controlId`, `bundleId` + `version`, Gemara `catalog` and `policy`, `owner`, `approvedBy`, `approvedAt`.
+
+### Query decisions
+
+`GET /engines/{id}/decisions` lists decisions oldest first as `{ count, decisions }`, without their evaluation logs. Filters combine with AND; an unknown filter or bad value is 400.
+
+| Filter      | Example                        | Matches                                                                                                       |
+| ----------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `controlId` | `apa-ctl-006-execute-prohibit` | Decisions whose log evaluated that control. `engine-activity-routing` finds ungoverned and unknown activities |
+| `outcome`   | `Review`                       | `Approve`, `Review` or `Block`                                                                                |
+| `from`      | `2026-10-23`                   | Decided at or after (date or ISO time)                                                                        |
+| `to`        | `2026-10-24T09:00:00Z`         | Decided strictly before                                                                                       |
 
 ## Write rules with Claude
 
@@ -278,30 +358,35 @@ Returns `{ gemaraVersion, controlCatalog, policy, sensitiveActivities }`. On fai
 
 ## Testing
 
-| Level       | What it covers                                                          | AI                                |
-| ----------- | ----------------------------------------------------------------------- | --------------------------------- |
-| Unit        | A module's public functions (CEL evaluator, aggregator, schema checker) | None                              |
-| Integration | The REST API and MCP tool, with in-memory SQLite                        | Clef and LLM fakes                |
-| E2E         | The full loop, from rule to traced decision                             | Real Clef and LLM, run separately |
+| Level       | What it covers                                                                                                                                   | AI                                |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- |
+| Unit        | A module's public functions (CEL evaluator, aggregator, schema checker)                                                                          | None                              |
+| Integration | The REST API and MCP tool, with in-memory SQLite                                                                                                 | Clef and LLM fakes                |
+| E2E         | The full loop, from rule to traced decision. So far: the real Clef client (`bun run test:e2e`, `*.e2e.ts` files are not picked up by `bun test`) | Real Clef and LLM, run separately |
 
-CI (`.github/workflows/ci.yml`) runs `bun run ci` on every PR and on pushes to `main`.
+The pre-commit hook and CI (`.github/workflows/ci.yml`) run `bun run ci`. E2E runs by hand before a PR (see CLAUDE.md).
 
 ## Folder map
 
 Planned layout, grouped by feature. Updated as code lands.
 
-| Folder                        | What's in it                                                                                                                                                                                                                          |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/engine/`                 | HTTP server, env config, API-key auth, route wiring (`feature-routes.ts`) and the in-process test harness (`start-test-engine.ts`)                                                                                                    |
-| `src/write-rules/`            | Plain English to valid Gemara: Ten Factor skill, Gemara MCP tool and Gemara check ([folder guide](src/write-rules/README.md))                                                                                                         |
-| `.claude/skills/`             | Links to project skills so Claude Code can find them                                                                                                                                                                                  |
-| `src/rule-bundles/`           | Ingest, converter and rule store, plus the rule bundle type and id rules they share with the evaluator (`rule-bundle.ts`) and JSON object narrowing (`json-object.ts`)                                                                |
-| `src/rule-bundles/ingest/`    | `POST /gemara` and `submit_gemara` MCP tool: validate, call the converter port (`GemaraConverter` on `EngineDeps.convertGemara`), store drafts with their source Gemara                                                               |
-| `src/rule-bundles/converter/` | The converter: `LlmDrafter` interface (Claude over `fetch`, plus a test fake), bundle assembly, declaration and policy checks against Gemara (`check-draft-inputs.ts`), compile and test checks, retry with the last rejection reason |
-| `src/rule-bundles/store/`     | Append-only SQLite rule store (`RuleStore` interface, [ADR 0002](docs/adr/0002-sqlite-rule-store.md)) and the list, fetch, approve, reject and retire routes                                                                          |
-| `src/decisions/`              | Router, Clef adapter, CEL evaluator, aggregator, evidence store                                                                                                                                                                       |
-| `src/decisions/cel/`          | CEL compile (name check) and evaluation, bundle test runner, the compile-and-test check (`check-bundle.ts`) the converter runs and approve re-runs, worst-wins aggregation                                                            |
-| `schemas/gemara/`             | Gemara v1.6.0 CUE schemas, vendored unchanged (Apache-2.0)                                                                                                                                                                            |
-| `.github/workflows/`          | CI: format check, lint, type check and tests                                                                                                                                                                                          |
-| `tests/e2e/`                  | End-to-end suite                                                                                                                                                                                                                      |
-| `docs/`                       | Spec and decision records (`docs/adr/`)                                                                                                                                                                                               |
+| Folder                        | What's in it                                                                                                                                                                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/engine/`                 | HTTP server, env config, API-key auth, route wiring (`feature-routes.ts`) and the in-process test harness (`start-test-engine.ts`)                                                                                                          |
+| `src/write-rules/`            | Plain English to valid Gemara: Ten Factor skill, Gemara MCP tool and Gemara check ([folder guide](src/write-rules/README.md))                                                                                                               |
+| `.claude/skills/`             | Links to project skills so Claude Code can find them                                                                                                                                                                                        |
+| `src/rule-bundles/`           | Ingest, converter and rule store, plus the rule bundle type and id rules they share with the evaluator (`rule-bundle.ts`) and JSON object narrowing (`json-object.ts`)                                                                      |
+| `src/rule-bundles/ingest/`    | `POST /gemara` and `submit_gemara` MCP tool: validate, call the converter port (`GemaraConverter` on `EngineDeps.convertGemara`), store drafts with their source Gemara                                                                     |
+| `src/rule-bundles/converter/` | The converter: `LlmDrafter` interface (Claude over `fetch`, plus a test fake), bundle assembly, declaration and policy checks against Gemara (`check-draft-inputs.ts`), compile and test checks, retry with the last rejection reason       |
+| `src/rule-bundles/store/`     | Append-only SQLite rule store (`RuleStore` interface, [ADR 0002](docs/adr/0002-sqlite-rule-store.md)) and the list, fetch, approve, reject and retire routes                                                                                |
+| `src/decisions/`              | The run stage: decide on an FDC3 activity, route it, run CEL, store the evidence                                                                                                                                                            |
+| `src/decisions/decide/`       | `POST /decisions`, `GET /decisions` (query) and `GET /decisions/{id}`: request parsing, actor type from policy, the one Clef call (`ask-clef.ts`), CEL input, orchestration (`decide-activity.ts`) and the decision message                 |
+| `src/decisions/clef/`         | The Clef adapter interface (`clef.ts`), the Workers AI client (`cloudflare-clef.ts`, [ADR 0005](docs/adr/0005-clef-model-pinning.md)) chosen from env (`clef-from-env.ts`), the test fake, and the stand-in used when no Clef is configured |
+| `src/decisions/routing/`      | Live bundles with their approved Gemara (`live-rules.ts`), lookup routing on known intents and context types, FDC3 standard lists, FDC3 context check (`check-fdc3-context.ts`), Clef routing for unknowns (`clef-routing.ts`)              |
+| `src/decisions/evidence/`     | Gemara evaluation log builder ([ADR 0004](docs/adr/0004-evaluation-log-shape.md)) and the append-only SQLite decision store                                                                                                                 |
+| `src/decisions/cel/`          | CEL compile (name check) and evaluation, bundle test runner, the compile-and-test check (`check-bundle.ts`) the converter runs and approve re-runs, worst-wins aggregation                                                                  |
+| `schemas/gemara/`             | Gemara v1.6.0 CUE schemas, vendored unchanged (Apache-2.0)                                                                                                                                                                                  |
+| `.github/workflows/`          | CI: format check, lint, type check and tests on every PR                                                                                                                                                                                    |
+| `.github/hooks/`              | Pre-commit hook: runs `bun run ci` before every commit                                                                                                                                                                                      |
+| `tests/e2e/`                  | End-to-end suite                                                                                                                                                                                                                            |
+| `docs/`                       | Spec and decision records (`docs/adr/`)                                                                                                                                                                                                     |

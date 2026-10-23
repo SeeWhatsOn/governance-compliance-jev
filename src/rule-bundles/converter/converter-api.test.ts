@@ -1,11 +1,8 @@
 import { afterEach, expect, test } from "bun:test";
 import { z } from "zod";
-import { evaluateRequirement } from "../../decisions/cel/evaluate-requirement.ts";
-import { runBundleTests } from "../../decisions/cel/run-bundle-tests.ts";
 import { testOwnerEmail } from "../../engine/start-test-engine.ts";
 import { neverPlaceOrdersRule } from "../../write-rules/examples/never-place-orders-rule.ts";
 import { buildGemara, structuredControlShape } from "../../write-rules/mcp-tool/build-gemara.ts";
-import type { RuleBundle } from "../rule-bundle.ts";
 import type { BundleVersion } from "../store/rule-store.ts";
 import {
   ar01,
@@ -31,7 +28,6 @@ const owner = testOwnerEmail;
 
 afterEach(stopConverterEngine);
 
-// Checks decisions by calling the evaluator directly; moves to the decisions endpoint in M3 (#8).
 test("Gemara in, approve, and the approved bundle is live and decides correctly", async () => {
   const { e } = await start(goodDrafts);
 
@@ -53,29 +49,28 @@ test("Gemara in, approve, and the approved bundle is live and decides correctly"
   const live = (await (
     await e.request(`/engines/desk-1/rule-bundles/${bundleId}/versions/1`)
   ).json()) as BundleVersion;
-  const bundle: RuleBundle = live.bundle;
-  expect(bundle).toMatchObject({
+  expect(live.bundle).toMatchObject({
     approved_by: owner,
     policy: { blocked_intents: ["demo.SubmitOrders"] },
   });
-  expect(runBundleTests(bundle).every((report) => report.passed)).toBe(true);
-  expect(
-    evaluateRequirement(bundle, ar01, {
-      "actor.type": "agent",
-      "intent.name": "demo.SubmitOrders",
-    }),
-  ).toEqual({
-    ok: true,
-    result: "Failed",
+  const orders = { type: "fdc3.orderList", orders: [] };
+  const decide = async (sourceAppId: string) =>
+    (await (
+      await post(e, "/decisions", {
+        kind: "raiseIntent",
+        sourceAppId,
+        intent: "demo.SubmitOrders",
+        context: orders,
+        correlationId: "c",
+      })
+    ).json()) as { outcome: string; applied: { requirements: Record<string, string> }[] };
+  expect(await decide("ai-portfolio-assistant")).toMatchObject({
+    outcome: "Block",
+    applied: [{ requirements: { [ar01]: "Failed" } }],
   });
-  expect(
-    evaluateRequirement(bundle, ar01, {
-      "actor.type": "human",
-      "intent.name": "demo.SubmitOrders",
-    }),
-  ).toEqual({
-    ok: true,
-    result: "Not Applicable",
+  expect(await decide("oms-blotter")).toMatchObject({
+    outcome: "Approve",
+    applied: [{ requirements: { [ar01]: "Not Applicable" } }],
   });
 });
 

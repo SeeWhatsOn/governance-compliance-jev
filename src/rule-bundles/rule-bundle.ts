@@ -1,4 +1,4 @@
-// Rule bundle shape from docs/spec.md "Rule bundle shape", and how its ids are formed. Shared by the converter (#7), the store (#5) and the evaluator (decisions/cel).
+// Rule bundle shape from docs/spec.md "Rule bundle shape", and how its ids are formed. Shared by the converter, the store and the evaluator (decisions/cel).
 
 /** Every Gemara result a requirement's CEL expression may return. Shared by the evaluator and the LLM drafter's schema. */
 export const requirementResults = ["Passed", "Needs Review", "Failed", "Not Applicable"] as const;

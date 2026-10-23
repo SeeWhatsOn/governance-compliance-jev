@@ -7,8 +7,6 @@ export type ApiKey = { email: string; key: string };
 export type EngineConfig = {
   engineId: string;
   version: string;
-  /** Pinned Clef model, reported in engine info. */
-  clefModel: string;
   /** Static bearer tokens, one per caller, each tied to that caller's email. */
   apiKeys: ApiKey[];
   port: number;
@@ -17,7 +15,7 @@ export type EngineConfig = {
 /** Env variables the engine reads. */
 export type EngineEnv = Record<string, string | undefined>;
 
-/** Builds the engine config from env (`ENGINE_ID`, `ENGINE_API_KEYS`, `CLEF_MODEL`, `PORT`). Throws on bad values. */
+/** Builds the engine config from env (`ENGINE_ID`, `ENGINE_API_KEYS`, `PORT`). Throws on bad values. Clef's env is read by `clefFromEnv`. */
 export function readEngineConfig(env: EngineEnv): EngineConfig {
   const engineId = env.ENGINE_ID?.trim();
   if (!engineId) throw new Error("ENGINE_ID must be set");
@@ -33,8 +31,6 @@ export function readEngineConfig(env: EngineEnv): EngineConfig {
   return {
     engineId,
     version: packageJson.version,
-    // Stub until the Clef adapter lands and pins its own model.
-    clefModel: env.CLEF_MODEL?.trim() || "unconfigured",
     apiKeys,
     port,
   };

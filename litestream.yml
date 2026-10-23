@@ -1,0 +1,12 @@
+# Continuous backup of the engine's SQLite database to S3-compatible storage (Cloudflare R2 by default).
+# Litestream fills in ${VAR} from env, so no secret is written here or baked into the image.
+dbs:
+  - path: ${ENGINE_DB_PATH}
+    replica:
+      type: s3
+      bucket: ${LITESTREAM_BUCKET}
+      path: ${LITESTREAM_PATH}
+      endpoint: ${LITESTREAM_ENDPOINT}
+      region: ${LITESTREAM_REGION}
+      access-key-id: ${LITESTREAM_ACCESS_KEY_ID}
+      secret-access-key: ${LITESTREAM_SECRET_ACCESS_KEY}

@@ -92,6 +92,7 @@ The governance artifacts this engine enforces (Gemara controls, policy, risks, I
 | Governance format      | Gemara v1.6.0, validated with the official `cue` CLI |
 | Activity format        | [FDC3](https://fdc3.finos.org)                       |
 | AI classifier          | Clef (behind an adapter, faked in tests)             |
+| Hosting                | Docker on Fly.io, Litestream backups to R2           |
 
 ## Quick start
 
@@ -104,7 +105,7 @@ bun run typecheck  # type check (bun check)
 bun run lint       # oxlint
 bun run format     # oxfmt (format:check to only check)
 bun run ci         # everything CI and the pre-commit hook run
-bun run test:e2e   # real Clef check; skips without CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN
+bun run test:e2e   # full loop with real LLM and Clef; skips without their keys (see Testing)
 
 # start the engine server
 ENGINE_ID=desk-1 ENGINE_API_KEYS=cio@example.com:dev-key bun start
@@ -358,13 +359,64 @@ Returns `{ gemaraVersion, controlCatalog, policy, sensitiveActivities }`. On fai
 
 ## Testing
 
-| Level       | What it covers                                                                                                                                   | AI                                |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- |
-| Unit        | A module's public functions (CEL evaluator, aggregator, schema checker)                                                                          | None                              |
-| Integration | The REST API and MCP tool, with in-memory SQLite                                                                                                 | Clef and LLM fakes                |
-| E2E         | The full loop, from rule to traced decision. So far: the real Clef client (`bun run test:e2e`, `*.e2e.ts` files are not picked up by `bun test`) | Real Clef and LLM, run separately |
+| Level       | What it covers                                                                                                     | AI                                |
+| ----------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------- |
+| Unit        | A module's public functions (CEL evaluator, aggregator, schema checker)                                            | None                              |
+| Integration | The REST API and MCP tool, with in-memory SQLite                                                                   | Clef and LLM fakes                |
+| E2E         | The full loop, from rule to traced decision (`bun run test:e2e`, `*.e2e.ts` files are not picked up by `bun test`) | Real Clef and LLM, run separately |
+
+The e2e suite (`src/engine/full-loop.e2e.ts`) scaffolds the demo rule with the MCP tool, has the real converter draft it, approves it, then runs the spec's seam A cases with real Clef and traces a decision to its control and approver.
+
+| Run it against                  | Set                                                                                                        |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| This engine, started in-process | `ANTHROPIC_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`                                       |
+| A deployed engine               | `E2E_ENGINE_URL` (e.g. `https://host/engines/desk-1`), `E2E_API_KEY`, `E2E_OWNER_EMAIL` (that key's email) |
+
+Each run uses a fresh control id and retires its bundle at the end, so a deployed engine keeps no live e2e rules. The Clef timeout case only runs in-process.
 
 The pre-commit hook and CI (`.github/workflows/ci.yml`) run `bun run ci`. E2E runs by hand before a PR (see CLAUDE.md).
+
+## Deploy
+
+One Fly.io machine runs the Docker image; the SQLite file sits on a Fly volume and Litestream copies every write to Cloudflare R2 ([ADR 0006](docs/adr/0006-host-on-fly.md)).
+
+```mermaid
+flowchart LR
+    Boot[Machine starts] --> Empty{Volume empty and<br/>backup exists?}
+    Empty -->|yes| Restore[litestream restore]
+    Empty -->|no| Run
+    Restore --> Run[litestream replicate<br/>-exec bun index.ts]
+    Run -->|every write| R2[(R2 bucket)]
+```
+
+**First deploy**
+
+```bash
+brew install flyctl && fly auth login
+fly apps create compliance-engine          # or change `app` in fly.toml
+fly volumes create engine_data --size 1 --region lhr
+fly secrets set \
+  ENGINE_API_KEYS="cio@example.com:$(openssl rand -hex 24)" \
+  ANTHROPIC_API_KEY=... CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... \
+  LITESTREAM_BUCKET=compliance-engine-backups \
+  LITESTREAM_ENDPOINT=https://<cloudflare-account-id>.r2.cloudflarestorage.com \
+  LITESTREAM_ACCESS_KEY_ID=... LITESTREAM_SECRET_ACCESS_KEY=...
+fly deploy
+curl -H "Authorization: Bearer <key>" https://compliance-engine.fly.dev/engines/desk-1
+```
+
+Make the R2 bucket and an R2 API token (Object Read & Write, that bucket only) in the Cloudflare dashboard first. `ENGINE_ID`, `ENGINE_DB_PATH`, `LITESTREAM_PATH` and `LITESTREAM_REGION` are set in `fly.toml`.
+
+| Env variable                                               | What it sets                                        |
+| ---------------------------------------------------------- | --------------------------------------------------- |
+| `LITESTREAM_BUCKET`                                        | Backup bucket. Unset means no backups (a local run) |
+| `LITESTREAM_ENDPOINT`, `LITESTREAM_REGION`                 | S3 endpoint and region (`auto` for R2)              |
+| `LITESTREAM_PATH`                                          | Folder in the bucket                                |
+| `LITESTREAM_ACCESS_KEY_ID`, `LITESTREAM_SECRET_ACCESS_KEY` | Bucket credentials                                  |
+
+**Test a restore once:** destroy the volume and machine, create a fresh volume, `fly deploy`, then check that `GET /engines/desk-1/rule-bundles` and `GET /engines/desk-1/decisions` show the earlier data.
+
+**Run the image locally:** `docker build -t compliance-engine . && docker run -p 3000:3000 -v engine-data:/data -e ENGINE_ID=desk-1 -e ENGINE_API_KEYS=cio@example.com:dev-key compliance-engine`.
 
 ## Folder map
 
@@ -372,7 +424,7 @@ Planned layout, grouped by feature. Updated as code lands.
 
 | Folder                        | What's in it                                                                                                                                                                                                                                |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/engine/`                 | HTTP server, env config, API-key auth, route wiring (`feature-routes.ts`) and the in-process test harness (`start-test-engine.ts`)                                                                                                          |
+| `src/engine/`                 | HTTP server, env config, API-key auth, route wiring (`feature-routes.ts`), production deps from env (`deps-from-env.ts`), the container health check, the in-process test harness (`start-test-engine.ts`) and the full-loop e2e suite      |
 | `src/write-rules/`            | Plain English to valid Gemara: Ten Factor skill, Gemara MCP tool and Gemara check ([folder guide](src/write-rules/README.md))                                                                                                               |
 | `.claude/skills/`             | Links to project skills so Claude Code can find them                                                                                                                                                                                        |
 | `src/rule-bundles/`           | Ingest, converter and rule store, plus the rule bundle type and id rules they share with the evaluator (`rule-bundle.ts`) and JSON object narrowing (`json-object.ts`)                                                                      |
@@ -388,5 +440,5 @@ Planned layout, grouped by feature. Updated as code lands.
 | `schemas/gemara/`             | Gemara v1.6.0 CUE schemas, vendored unchanged (Apache-2.0)                                                                                                                                                                                  |
 | `.github/workflows/`          | CI: format check, lint, type check and tests on every PR                                                                                                                                                                                    |
 | `.github/hooks/`              | Pre-commit hook: runs `bun run ci` before every commit                                                                                                                                                                                      |
-| `tests/e2e/`                  | End-to-end suite                                                                                                                                                                                                                            |
+| Repo root                     | `Dockerfile`, `fly.toml` and `litestream.yml` for the deploy ([ADR 0006](docs/adr/0006-host-on-fly.md))                                                                                                                                     |
 | `docs/`                       | Spec and decision records (`docs/adr/`)                                                                                                                                                                                                     |

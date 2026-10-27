@@ -20,13 +20,11 @@ const decisionSchema = z.object({
   ),
 });
 
-/** What the engine decided, and the rule that decided it (null when no rule did). */
-export type EngineVerdict = {
-  outcome: Outcome;
-  message: string;
-  ruleId: string | null;
-  score: number | null;
-};
+/** The rule behind a verdict and its score (both null when no rule scored), and the reason. */
+export type RuleVerdict = { ruleId: string | null; score: number | null; message: string };
+
+/** What the engine decided, and the rule that decided it. */
+export type EngineVerdict = RuleVerdict & { outcome: Outcome };
 
 /** The part of `fetch` the check uses, so tests can pass a fake. */
 export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;

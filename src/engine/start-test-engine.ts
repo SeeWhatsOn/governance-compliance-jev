@@ -1,10 +1,8 @@
-import { Database } from "bun:sqlite";
 import type { EngineConfig } from "./engine-config.ts";
 import type { EngineDeps } from "./engine-deps.ts";
 import type { EngineRoute } from "./engine-routes.ts";
 import { startEngine } from "./start-engine.ts";
 import { createFakeClef } from "../decisions/clef/fake-clef.ts";
-import { createSqliteDecisionLog } from "../decisions/decision-log.ts";
 
 /** The API key the harness sends unless a test overrides the header. It belongs to `testOwnerEmail`. */
 export const testApiKey = "test-api-key";
@@ -34,7 +32,7 @@ export type TestEngine = {
   stop: () => Promise<void>;
 };
 
-/** Starts the engine on a free port with in-memory SQLite, the real decision log on it and the Clef fake. */
+/** Starts the engine on a free port with the Clef fake. */
 export async function startTestEngine(options: TestEngineOptions = {}): Promise<TestEngine> {
   const { deps: depOverrides, routes, ...configOverrides } = options;
   const config: EngineConfig = {
@@ -47,10 +45,7 @@ export async function startTestEngine(options: TestEngineOptions = {}): Promise<
     ...configOverrides,
     port: 0,
   };
-  const db = depOverrides?.db ?? new Database(":memory:");
   const deps: EngineDeps = {
-    db,
-    decisionLog: depOverrides?.decisionLog ?? createSqliteDecisionLog(db),
     // A fake with no scores: every rule goes to Review unless the test sets scores.
     clef: depOverrides?.clef ?? createFakeClef().clef,
   };
@@ -68,7 +63,6 @@ export async function startTestEngine(options: TestEngineOptions = {}): Promise<
     },
     async stop() {
       await server.stop(true);
-      deps.db.close();
     },
   };
 }

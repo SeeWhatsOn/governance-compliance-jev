@@ -1,19 +1,14 @@
-import type { BunRequest, Server } from "bun";
+import type { Server } from "bun";
+import { handleDecide } from "../decisions/decision-routes.ts";
 import { sailExtensionRoutes } from "../sail-extension/extension-routes.ts";
 import { hasApiKey } from "./api-key-auth.ts";
 import type { EngineConfig } from "./engine-config.ts";
 import type { EngineDeps } from "./engine-deps.ts";
-import { notFound, type EngineRoute, type RouteMethod } from "./engine-routes.ts";
-import { featureRoutes } from "./feature-routes.ts";
 
-type BunHandler = (req: BunRequest) => Response | Promise<Response>;
-type BunRoutes = Record<string, Partial<Record<RouteMethod | "OPTIONS", BunHandler>>>;
-
-/** Options for `startEngine`. `routes` defaults to every feature's routes. */
+/** Options for `startEngine`. */
 export type StartEngineOptions = {
   config: EngineConfig;
   deps: EngineDeps;
-  routes?: EngineRoute[];
 };
 
 function unauthorised(): Response {
@@ -36,37 +31,19 @@ function withCors(res: Response): Response {
   return res;
 }
 
-/** Turns feature routes into Bun routes, each behind the API key when one is set. */
-function toBunRoutes(routes: EngineRoute[], config: EngineConfig, deps: EngineDeps): BunRoutes {
-  const bunRoutes: BunRoutes = {};
-  for (const route of routes) {
-    const methods = (bunRoutes[route.path] ??= {});
-    const handle: BunHandler = (req) =>
-      hasApiKey(req, config.apiKey)
-        ? route.handle(req, { params: req.params, deps })
-        : unauthorised();
-    if (!route.cors) {
-      methods[route.method] = handle;
-      continue;
-    }
-    // Every answer gets the headers, refusals too, so the browser can read why it was refused.
-    methods[route.method] = async (req) => withCors(await handle(req));
-    // The browser's preflight never carries the key, so it is answered without one.
-    methods.OPTIONS = () => withCors(new Response(null, { status: 204 }));
-  }
-  return bunRoutes;
-}
-
 /** Starts the engine HTTP server. Port 0 picks a free port. */
-export function startEngine({
-  config,
-  deps,
-  routes = featureRoutes,
-}: StartEngineOptions): Server<undefined> {
+export function startEngine({ config, deps }: StartEngineOptions): Server<undefined> {
   return Bun.serve({
     port: config.port,
     routes: {
-      ...toBunRoutes(routes, config, deps),
+      // The Sail host calls /decide from the browser, so it allows CORS. Every answer gets the
+      // headers, refusals too, so the browser can read why it was refused.
+      "/decide": {
+        POST: async (req) =>
+          withCors(hasApiKey(req, config.apiKey) ? await handleDecide(req, deps) : unauthorised()),
+        // The browser's preflight never carries the key, so it is answered without one.
+        OPTIONS: () => withCors(new Response(null, { status: 204 })),
+      },
       // Public so the host can check it without a key. The Clef model is the one the running client
       // is pinned to, so it can't drift from what decisions use.
       "/health": {
@@ -75,6 +52,6 @@ export function startEngine({
       },
       ...sailExtensionRoutes(),
     },
-    fetch: () => notFound(),
+    fetch: () => Response.json({ error: "Not found" }, { status: 404 }),
   });
 }

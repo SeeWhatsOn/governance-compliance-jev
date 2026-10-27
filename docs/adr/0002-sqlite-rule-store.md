@@ -1,6 +1,8 @@
 # 2. Store rule bundles in SQLite, append-only, behind an interface
 
-Date: 2026-10-22 · Status: Accepted · Issue: #5
+Date: 2026-10-22 · Status: Superseded by [ADR 0007](0007-stateless-engine-no-database.md) · Issue: #5
+
+> **Superseded:** the engine is now stateless and has no database. Rules travel with each check.
 
 ## Context
 

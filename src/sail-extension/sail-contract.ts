@@ -35,9 +35,6 @@ export type InstanceID = string;
 /** Any inbound DACP message from an app; narrow by `type`. */
 export type ReceivableMessage = { type: string };
 
-/** The host's `HTMLElement`; only what the skeleton uses, since this repo has no DOM types. */
-export type MountTarget = { textContent: string | null };
-
 /**
  * Host-owned persistence for one extension.
  *
@@ -90,7 +87,7 @@ export type SailExtensionUI = {
   type: string;
   // A React `ComponentType` in the original; any function passes the host's check.
   ConfigScreen: (props: SailExtensionConfigProps) => unknown;
-  mount?(el: MountTarget, props: SailExtensionConfigProps): () => void;
+  mount?(el: HTMLElement, props: SailExtensionConfigProps): () => void;
 };
 
 /**

@@ -50,3 +50,26 @@ export async function readEngineSettings(
   const parsed = engineSettingsSchema.safeParse(await storage.get<unknown>(ENGINE_SETTINGS_KEY));
   return parsed.success ? parsed.data : null;
 }
+
+/** Trims and saves the engine settings, or names each field left blank. */
+export async function saveEngineSettings(
+  storage: SailExtensionStorage,
+  input: EngineSettings,
+): Promise<{ ok: true } | { ok: false; errors: string[] }> {
+  const settings = { engineId: input.engineId.trim(), apiKey: input.apiKey.trim() };
+  const errors = [
+    ...(settings.engineId === "" ? ["Engine ID is required."] : []),
+    ...(settings.apiKey === "" ? ["API key is required."] : []),
+  ];
+  if (errors.length > 0) return { ok: false, errors };
+  await storage.set(ENGINE_SETTINGS_KEY, settings);
+  return { ok: true };
+}
+
+/** Saves all rule sets at once, replacing what was stored. */
+export async function writeRuleSets(
+  storage: SailExtensionStorage,
+  sets: StoredRuleSets,
+): Promise<void> {
+  await storage.set(RULE_SETS_KEY, sets);
+}

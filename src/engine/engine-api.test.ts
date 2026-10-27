@@ -28,10 +28,10 @@ test("GET /engines/{engineId} returns engine info, with the model the engine's C
 test("any path with a wrong engine ID returns 404", async () => {
   engine = await startTestEngine({ engineId: "desk-1" });
 
-  const paths = ["/engines/desk-2", "/engines/desk-2/decide", "/engines/desk-2/decisions/x"];
+  const paths = ["/engines/desk-2", "/engines/desk-2/decide"];
   const statuses = await Promise.all(paths.map(async (p) => (await engine!.request(p)).status));
 
-  expect(statuses).toEqual([404, 404, 404]);
+  expect(statuses).toEqual([404, 404]);
 });
 
 const twoKeys = [
@@ -95,14 +95,4 @@ test("GET /health needs no API key and shows only status, never the engine ID", 
 
   expect(res.status).toBe(200);
   expect(await res.json()).toEqual({ status: "ok" });
-});
-
-test("GET /health answers 503 when the engine can no longer read its database", async () => {
-  engine = await startTestEngine({ engineId: "desk-1" });
-  engine.deps.db.close();
-
-  const res = await fetch(`${engine.baseUrl}/health`);
-
-  expect(res.status).toBe(503);
-  expect(await res.json()).toEqual({ status: "unavailable" });
 });

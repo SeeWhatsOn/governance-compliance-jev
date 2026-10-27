@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import { startTestEngine, type TestEngine } from "../engine/start-test-engine.ts";
 import type { JevRule } from "../rule-sets/rule-set.ts";
 import { createFakeClef, type FakeClefOptions } from "./clef/fake-clef.ts";
@@ -115,22 +115,32 @@ test("Clef down means Review, with the reason in the decision", async () => {
   });
 });
 
-test("every decision is logged with its rules hash and can be fetched by its id", async () => {
+test("every decision is written to stdout as one JSON line, the same decision the caller gets", async () => {
+  await engineWithClef({ scores: { [ruleId]: 0.94 } });
+  const log = spyOn(console, "log").mockImplementation(() => {});
+
+  try {
+    const decision = (await (
+      await decide({ rules: [ordersRule], activity: submitOrders })
+    ).json()) as Decision;
+
+    expect(log).toHaveBeenCalledTimes(1);
+    const [line] = log.mock.calls[0] ?? [];
+    expect(typeof line).toBe("string");
+    expect(String(line)).not.toContain("\n");
+    expect(JSON.parse(String(line))).toEqual(decision);
+  } finally {
+    log.mockRestore();
+  }
+});
+
+test("the engine keeps no decisions: there is no route to read one back", async () => {
   await engineWithClef({ scores: { [ruleId]: 0.1 } });
   const decision = (await (
     await decide({ rules: [ordersRule], activity: submitOrders })
   ).json()) as Decision;
 
   const res = await engine!.request(`/engines/test-engine/decisions/${decision.decisionId}`);
-
-  expect(res.status).toBe(200);
-  expect(await res.json()).toEqual(decision);
-});
-
-test("an unknown decision id is 404", async () => {
-  await engineWithClef();
-
-  const res = await engine!.request("/engines/test-engine/decisions/dec-nope");
 
   expect(res.status).toBe(404);
 });

@@ -5,6 +5,7 @@ import {
   RULE_SETS_KEY,
   readEngineSettings,
   readRuleSets,
+  saveEngineSettings,
   type StoredRuleSet,
 } from "./stored-settings.ts";
 
@@ -62,4 +63,28 @@ test("reads engine settings, or null when incomplete", async () => {
   expect(
     await readEngineSettings(memoryStorage({ [ENGINE_SETTINGS_KEY]: { engineId: "e1" } })),
   ).toBeNull();
+});
+
+test("saving engine settings trims them and they read back after a remount", async () => {
+  const values: Record<string, unknown> = {};
+
+  const result = await saveEngineSettings(memoryStorage(values), {
+    engineId: " e1 ",
+    apiKey: "key\n",
+  });
+
+  expect(result).toEqual({ ok: true });
+  expect(await readEngineSettings(memoryStorage(values))).toEqual({
+    engineId: "e1",
+    apiKey: "key",
+  });
+});
+
+test("saving blank engine settings is refused, naming each missing field", async () => {
+  const values: Record<string, unknown> = {};
+
+  const result = await saveEngineSettings(memoryStorage(values), { engineId: " ", apiKey: "" });
+
+  expect(result).toEqual({ ok: false, errors: ["Engine ID is required.", "API key is required."] });
+  expect(values).toEqual({});
 });

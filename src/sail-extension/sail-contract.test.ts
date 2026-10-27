@@ -46,23 +46,28 @@ test("the core points Sail at the settings UI next to itself", async () => {
   ]);
 });
 
-test("the served UI passes Sail's UI check, shares the core's id, and can be mounted", async () => {
+test("the served UI passes Sail's UI check, shares the core's id, and has a mount", async () => {
   const core = pickSailExtension(await import(join(dir, "index.js")));
   const uis = pickSailExtensionUIs(await import(join(dir, "ui.js")));
-  const el = { textContent: null as string | null };
 
   expect(uis.map((ui) => ({ id: ui.id, type: ui.type }))).toEqual([
     { id: core!.id, type: SAIL_CONFIG_UI },
   ]);
   // Hosts draw only through `mount`, so a UI without it would leave the panel empty.
-  const unmount = uis[0]!.mount!(el, { storage: unusedStorage });
-  expect(el.textContent).not.toBe("");
-  unmount();
-  expect(el.textContent).toBe("");
+  // Drawing needs a real DOM, which tests don't have; `ConfigScreen.test.tsx` covers the screen.
+  expect(typeof uis[0]!.mount).toBe("function");
 });
 
-const unusedStorage = {
-  get: () => Promise.resolve(null),
-  set: () => Promise.resolve(),
-  remove: () => Promise.resolve(),
-};
+test("the served UI carries no Node globals, which a browser doesn't have", async () => {
+  const ui = await Bun.file(join(dir, "ui.js")).text();
+
+  expect(ui).not.toContain("process.env");
+});
+
+test("the served UI bundles React's production build, not its larger development one", async () => {
+  const ui = await Bun.file(join(dir, "ui.js")).text();
+
+  // Booleans, so a failure doesn't print the whole bundle.
+  expect(ui.includes("react-dom-client.production")).toBe(true);
+  expect(ui.includes(".development.js")).toBe(false);
+});

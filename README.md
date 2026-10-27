@@ -51,6 +51,27 @@ ENGINE_ID=desk-1 ENGINE_API_KEYS=me@example.com:dev-key bun start
 
 Clef needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, or `CLEF_URL` for the same model served locally (e.g. `http://localhost:11434/v1/systemone` on Ollama). Without either, every decision is Review.
 
+### Run locally with Ollama
+
+With Clef served by Ollama at `http://localhost:11434/v1/systemone`, put this in `.env` (Bun loads it on its own):
+
+```bash
+ENGINE_ID=desk-1
+ENGINE_API_KEYS=me@example.com:dev-key
+CLEF_URL=http://localhost:11434/v1/systemone   # wins over Cloudflare settings; no token needed
+CLEF_TIMEOUT_MS=10000                          # optional; local models are slower than Workers AI
+```
+
+Then `bun start`. The engine listens on `http://localhost:3000` (`PORT` changes it), and Sail loads the extension from `http://localhost:3000/sail-extension/index.js`. If Ollama can't be reached, every decision is Review, so the check fails safe.
+
+| Setting           | Needed | Does                                                            |
+| ----------------- | ------ | --------------------------------------------------------------- |
+| `ENGINE_ID`       | yes    | The `{id}` in `/engines/{id}/decide`; enter it in Sail settings |
+| `ENGINE_API_KEYS` | yes    | `email:key` pairs, comma separated; enter the key in Sail       |
+| `CLEF_URL`        | local  | Local Clef, e.g. on Ollama                                      |
+| `CLEF_TIMEOUT_MS` | no     | How long one Clef call may take                                 |
+| `PORT`            | no     | Defaults to 3000                                                |
+
 **Step 1.** Open Claude Code in this repo. The `gemara` skill and the Gemara MCP server (`.mcp.json`) load on their own. Describe your governance and answer the questions. Its `convert_gemara` tool returns a rules file ([schema](schemas/rules-file.schema.json)) to paste into the Sail extension's settings screen.
 
 **Step 2**, what the middleware calls for each agent action, with the rules from that file:

@@ -183,7 +183,7 @@ test("Review with no answer before the deadline is Block, review timed out", asy
   });
 });
 
-test("an engine that can't be reached is Review, so the reviewer decides", async () => {
+test("an engine that can't be reached is Review, so the reviewer decides, with no rule or score", async () => {
   const asked: ReviewDetails[] = [];
   const { wrapped, forwarded } = setup({
     engine: () => Promise.reject(new TypeError("fetch failed")),
@@ -195,7 +195,14 @@ test("an engine that can't be reached is Review, so the reviewer decides", async
 
   await wrapped.receive(raiseIntent, agent);
 
-  expect(asked[0]?.message).toBe("Engine unreachable: fetch failed.");
+  // No rule scored, so the reviewer gets no rule id or score rather than "" and 0.
+  expect(asked).toEqual([
+    {
+      message: "Engine unreachable: fetch failed.",
+      activity: expect.objectContaining({ kind: "raiseIntent" }),
+      deadline: expect.any(Number),
+    },
+  ]);
   expect(forwarded).toEqual([raiseIntent]);
 });
 

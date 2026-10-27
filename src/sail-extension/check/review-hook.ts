@@ -6,10 +6,14 @@ import type { SailExtensionContext } from "../sail-contract.ts";
 // The Review hook a modified Sail adds to the extension context. Stock Sail has none, so it is
 // optional here, and a missing hook turns Review into Block.
 
-/** What the host shows the reviewer: the rule that asked for review, its score and the action. */
+/**
+ * What the host shows the reviewer: the rule that asked for review, its score and the action.
+ * `ruleId` and `score` are absent when no rule scored (engine unreachable, rules refused, bad key).
+ */
 export type ReviewDetails = {
-  ruleId: string;
-  score: number;
+  /** `<rule set id>/<rule id>`. */
+  ruleId?: string;
+  score?: number;
   message: string;
   activity: unknown;
   /**
@@ -55,9 +59,9 @@ export async function settleVerdict(
   // Don't open a review no answer could arrive in time for, e.g. after a slow engine call.
   if (deadline.passed()) return block(ruleId, score, `${message} Blocked: review timed out.`);
   try {
-    const details = {
-      ruleId: ruleId ?? "",
-      score: score ?? 0,
+    const details: ReviewDetails = {
+      ...(ruleId === null ? {} : { ruleId }),
+      ...(score === null ? {} : { score }),
       message,
       activity,
       deadline: deadline.at,

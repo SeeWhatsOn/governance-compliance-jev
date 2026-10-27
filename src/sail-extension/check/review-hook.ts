@@ -34,8 +34,8 @@ export type Settled = { allow: true } | { allow: false; reason: BlockReason };
 /** The check's deadline: when it is, whether it has passed, and a promise that resolves then. */
 export type Deadline = { at: number; passed: () => boolean; expiry: Promise<"expired"> };
 
-function block(rule: string | null, score: number | null, message: string): Settled {
-  return { allow: false, reason: { rule, score, message } };
+function block(ruleId: string | null, score: number | null, message: string): Settled {
+  return { allow: false, reason: { ruleId, score, message } };
 }
 
 /**

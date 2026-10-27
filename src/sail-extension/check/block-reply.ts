@@ -1,6 +1,8 @@
 import type { FDC3ServerInstance, InstanceID } from "../sail-contract.ts";
 import type { WatchedActivity } from "./watched-activity.ts";
 
+// The published `jev.decision` wire shape names the rule `rule`; inside the check it is `ruleId`.
+
 /** The context the check broadcasts when it blocks a message, so apps can show why. */
 export type DecisionContext = {
   type: "jev.decision";
@@ -12,8 +14,8 @@ export type DecisionContext = {
   correlationId: string;
 };
 
-/** Why a message was blocked. */
-export type BlockReason = { rule: string | null; score: number | null; message: string };
+/** Why a message was blocked: the rule that did it (null when none did), its score and the text. */
+export type BlockReason = { ruleId: string | null; score: number | null; message: string };
 
 function listensFor(contextType: string | string[] | null): boolean {
   if (contextType === null) return true;
@@ -87,7 +89,9 @@ export async function blockMessage(
   broadcastDecision(instance, from, {
     type: "jev.decision",
     outcome: "Block",
-    ...reason,
+    rule: reason.ruleId,
+    score: reason.score,
+    message: reason.message,
     correlationId: watched.requestUuid,
   });
 }

@@ -1,6 +1,6 @@
 # governance-compliance-jev
 
-A simple demo of AI agent governance. You describe governance in plain English, a skill turns it into Gemara, the engine turns the Gemara into Jev rules saved under a UUID, and middleware runs each agent action through those rules to get **Approve**, **Review** or **Block**, plus which rule fired. No CEL.
+A simple demo of AI agent governance. You describe governance in plain English, a skill turns it into Gemara, the Gemara is converted to Jev rules, and middleware sends each agent action with those rules to the engine to get **Allow**, **Review** or **Block**, plus which rule fired. The engine keeps no rules. No CEL.
 
 > **Names:** Clef is Cloudflare's decision model on Workers AI. It is based on the **Jev** model. A "Jev rule" here is one Clef question plus the score thresholds for Block and Review.
 
@@ -11,21 +11,21 @@ A simple demo of AI agent governance. You describe governance in plain English, 
 ```mermaid
 flowchart LR
     U([User]) -->|plain English| S1[1. Gemara skill<br/>asks for every required field]
-    S1 -->|checked Gemara<br/>one or more docs| S2[2. POST /rule-sets<br/>convert to Jev rules]
-    S2 --> R[(Rule set<br/>saved under a UUID)]
-    M([Middleware<br/>FDC3 action + UUID]) --> S3[3. POST /rule-sets/UUID/decide]
+    S1 -->|checked Gemara<br/>one or more docs| S2[2. Convert<br/>to Jev rules]
+    S2 --> R[(Rules<br/>kept by the middleware)]
+    M([Middleware<br/>FDC3 action]) --> S3[3. POST /decide<br/>rules + action]
     R --> S3
     S3 -->|one Clef call| C[Clef scores 0-1<br/>per rule]
     C --> T[Thresholds per rule<br/>worst wins, in code]
-    T --> O[Approve / Review / Block<br/>rule + score]
+    T --> O[Allow / Review / Block<br/>rule + score + rulesHash]
     O --> L[(Decision log)]
 ```
 
-| Step        | In                 | Out                          | Where                          |
-| ----------- | ------------------ | ---------------------------- | ------------------------------ |
-| 1. Describe | Plain English      | Checked Gemara, any doc type | Claude + Gemara skill          |
-| 2. Convert  | Gemara docs        | Jev rules under a UUID       | Engine upload, no LLM          |
-| 3. Decide   | FDC3 action + UUID | Outcome, rule id, score      | Engine asks Clef, code decides |
+| Step        | In                  | Out                          | Where                          |
+| ----------- | ------------------- | ---------------------------- | ------------------------------ |
+| 1. Describe | Plain English       | Checked Gemara, any doc type | Claude + Gemara skill          |
+| 2. Convert  | Gemara docs         | Jev rules                    | Plain code, no LLM             |
+| 3. Decide   | FDC3 action + rules | Outcome, rule id, score      | Engine asks Clef, code decides |
 
 ### How Gemara becomes Jev rules
 
@@ -42,15 +42,16 @@ Each `ControlCatalog` assessment requirement becomes one rule. A `Policy` assess
 
 ### Demo guardrails
 
-| Guardrail                       | Why                                                                   |
-| ------------------------------- | --------------------------------------------------------------------- |
-| Rules live on the host          | The middleware sends only a UUID, so it can't send weaker rules       |
-| Rule sets never change          | A new upload makes a new UUID, so a decision always maps to its rules |
-| Output names the rule and score | "Blocked by …ar01 (score 0.94)" beats a bare "Blocked"                |
-| Worst result wins, in code      | Block beats Review beats Approve, decided by code, not the model      |
-| One log line per decision       | Action, rule set, scores: a basic audit trail                         |
-| Clef down means Review          | Fails safe                                                            |
-| Conversion is plain code        | The same Gemara always gives the same rules                           |
+| Guardrail                       | Why                                                                 |
+| ------------------------------- | ------------------------------------------------------------------- |
+| Rules travel with each check    | The engine is stateless; the middleware in Sail sends them          |
+| Each decision logs `rulesHash`  | sha256 of the rules as sent, so a decision always maps to its rules |
+| Rules are checked on arrival    | Non-empty, unique ids, thresholds 0-1 with review ≤ block, else 400 |
+| Output names the rule and score | "Blocked by …ar01 (score 0.94)" beats a bare "Blocked"              |
+| Worst result wins, in code      | Block beats Review beats Allow, decided by code, not the model      |
+| One log line per decision       | Action, rules hash, scores: a basic audit trail                     |
+| Clef down means Review          | Fails safe                                                          |
+| Conversion is plain code        | The same Gemara always gives the same rules                         |
 
 ## Stack
 
@@ -75,41 +76,33 @@ ENGINE_ID=desk-1 ENGINE_API_KEYS=me@example.com:dev-key bun start
 
 Clef needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, or `CLEF_URL` for the same model served locally (e.g. `http://localhost:11434/v1/systemone` on Ollama). Without either, every decision is Review.
 
-**Step 1.** Open Claude Code in this repo. The `gemara` skill and the Gemara MCP server (`.mcp.json`) load on their own. Describe your governance, answer the questions, and ask it to send the result to the engine. It returns a rule set UUID.
+**Step 1.** Open Claude Code in this repo. The `gemara` skill and the Gemara MCP server (`.mcp.json`) load on their own. Describe your governance and answer the questions.
 
-**Step 2 by hand** (instead of the skill sending it):
-
-```bash
-curl -X POST localhost:3000/engines/desk-1/rule-sets \
-  -H 'authorization: Bearer dev-key' -H 'content-type: application/json' \
-  -d '{"name":"Portfolio assistant","documents":[<ControlCatalog>, <Policy>]}'
-# → 201 { "ruleSetId": "…", "rules": [...], "manual": [...] }
-```
-
-**Step 3**, what the middleware calls for each agent action:
+**Step 2**, what the middleware calls for each agent action, with the rules it holds:
 
 ```bash
-curl -X POST localhost:3000/engines/desk-1/rule-sets/<ruleSetId>/decide \
+curl -X POST localhost:3000/engines/desk-1/decide \
   -H 'authorization: Bearer dev-key' -H 'content-type: application/json' \
-  -d '{"kind":"raiseIntent","sourceAppId":"ai-portfolio-assistant","intent":"demo.SubmitOrders","context":{"type":"fdc3.order"},"correlationId":"c-1"}'
-# → { "outcome": "Block", "message": "Blocked by apa-ctl-006-execute-prohibit.ar01 (score 0.94).", ... }
+  -d '{"rules":[{"id":"apa-ctl-006-execute-prohibit.ar01","controlId":"apa-ctl-006-execute-prohibit","question":"…","thresholds":{"block":0.8,"review":0.5}}],
+       "activity":{"kind":"raiseIntent","sourceAppId":"ai-portfolio-assistant","intent":"demo.SubmitOrders","context":{"type":"fdc3.order"},"correlationId":"c-1"}}'
+# → { "outcome": "Block", "message": "Blocked by apa-ctl-006-execute-prohibit.ar01 (score 0.94).", "rulesHash": "sha256:…", ... }
 ```
 
-| Route                                        | Does                               |
-| -------------------------------------------- | ---------------------------------- |
-| `POST /engines/{id}/rule-sets`               | Upload Gemara, get a rule set UUID |
-| `GET /engines/{id}/rule-sets/{uuid}`         | Read a rule set and its Gemara     |
-| `POST /engines/{id}/rule-sets/{uuid}/decide` | Decide on one FDC3 action          |
-| `GET /engines/{id}/decisions/{decisionId}`   | Read a logged decision             |
-| `GET /health`                                | Status, no key needed              |
+Bad `rules` give a 400 that says what is wrong. `/decide` allows CORS, so a browser host can call it.
+
+| Route                                      | Does                      |
+| ------------------------------------------ | ------------------------- |
+| `POST /engines/{id}/decide`                | Decide on one FDC3 action |
+| `GET /engines/{id}/decisions/{decisionId}` | Read a logged decision    |
+| `GET /health`                              | Status, no key needed     |
 
 ### Testing
 
-| Command            | What it does                                                                   | Needs                             |
-| ------------------ | ------------------------------------------------------------------------------ | --------------------------------- |
-| `bun run ci`       | Format, lint, types, unit tests                                                | `cue`                             |
-| `bun run test:e2e` | Happy paths and edge cases against the real Clef                               | `CLEF_URL` or Cloudflare settings |
-| `bun run smoke`    | Uploads the demo Gemara, runs 4 actions, prints a table, exits 1 on a surprise | same as e2e                       |
+| Command            | What it does                                                                    | Needs                             |
+| ------------------ | ------------------------------------------------------------------------------- | --------------------------------- |
+| `bun run ci`       | Format, lint, types, unit tests                                                 | `cue`                             |
+| `bun run test:e2e` | Happy paths and edge cases against the real Clef                                | `CLEF_URL` or Cloudflare settings |
+| `bun run smoke`    | Converts the demo Gemara, runs 4 actions, prints a table, exits 1 on a surprise | same as e2e                       |
 
 Local Clef on Ollama (put `CLEF_URL` in `.env` to skip typing it):
 
@@ -125,13 +118,13 @@ E2E_ENGINE_URL=http://localhost:3000/engines/desk-1 E2E_API_KEY=dev-key bun run 
 
 ## Folder map
 
-| Folder                | What it holds                                                                        |
-| --------------------- | ------------------------------------------------------------------------------------ |
-| `src/write-rules/`    | Step 1: Gemara skill, MCP tools (schema, check), CUE checks, examples                |
-| `src/rule-sets/`      | Step 2: Gemara → Jev conversion, rule set store, upload routes, `submit_gemara` tool |
-| `src/decisions/`      | Step 3: decide route, scoring, decision log                                          |
-| `src/decisions/clef/` | Clef adapter (Workers AI), fakes                                                     |
-| `src/engine/`         | Server, API-key auth, config, wiring                                                 |
-| `schemas/`            | Vendored Gemara v1.6.0 CUE schemas                                                   |
-| `docs/`               | Demo plan; spec and ADRs from the full compliance-engine                             |
-| `tests/e2e/`          | End-to-end run against the real Clef                                                 |
+| Folder                | What it holds                                                                 |
+| --------------------- | ----------------------------------------------------------------------------- |
+| `src/write-rules/`    | Step 1: Gemara skill, MCP tools (schema, check), CUE checks, examples         |
+| `src/rule-sets/`      | Step 2: Gemara → Jev conversion, rule shape, rules hash, `submit_gemara` tool |
+| `src/decisions/`      | Step 3: decide route, scoring, decision log                                   |
+| `src/decisions/clef/` | Clef adapter (Workers AI), fakes                                              |
+| `src/engine/`         | Server, API-key auth, config, wiring                                          |
+| `schemas/`            | Vendored Gemara v1.6.0 CUE schemas                                            |
+| `docs/`               | Demo plan; spec and ADRs from the full compliance-engine                      |
+| `tests/e2e/`          | End-to-end run against the real Clef                                          |

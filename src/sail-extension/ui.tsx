@@ -26,5 +26,3 @@ export const governanceExtensionUI: SailExtensionUI = {
   ConfigScreen,
   mount,
 };
-
-export default governanceExtensionUI;

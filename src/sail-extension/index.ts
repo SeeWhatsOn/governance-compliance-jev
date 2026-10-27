@@ -20,5 +20,3 @@ export const governanceExtension: SailExtension = {
     return [{ type: SAIL_CONFIG_UI, url: new URL("./ui.js", import.meta.url).href }];
   },
 };
-
-export default governanceExtension;

@@ -25,8 +25,7 @@ function envelope(result: unknown): Response {
 
 function client(fetchImpl: typeof fetch, overrides: Partial<ClefClientOptions> = {}) {
   return createClefClient({
-    accountId: "acct-1",
-    apiToken: "token-1",
+    endpoint: { accountId: "acct-1", apiToken: "token-1" },
     model: "clef-flash",
     timeoutMs: 1000,
     fetch: fetchImpl,
@@ -72,49 +71,7 @@ test("posts the state and score questions to the pinned Workers AI model and ret
   });
 });
 
-test("sends the routing question as a choice and returns Clef's pick with its probability", async () => {
-  const { fetch, sent } = stubFetch(() =>
-    envelope({
-      model: "clef-flash",
-      answers: {
-        route: {
-          type: "choice",
-          choice: "execute",
-          probabilities: { execute: 0.91, none: 0.09 },
-          confidence: 0.91,
-        },
-        trade_instruction: { type: "noul", noul: 0.2 },
-      },
-    }),
-  );
-
-  const answer = await client(fetch).ask({
-    state: { intent: "acme.Unknown", context: { type: "acme.thing" } },
-    questions: [{ id: "trade_instruction", text: "Buy or sell?" }],
-    routing: {
-      id: "route",
-      text: "Which category is this activity?",
-      options: { execute: "Places or submits trades", none: "None of these" },
-    },
-  });
-
-  expect(answer).toEqual({
-    ok: true,
-    model: "clef-flash",
-    scores: { trade_instruction: 0.2 },
-    routing: { choice: "execute", confidence: 0.91 },
-  });
-  expect(JSON.parse(String(sent[0]?.init.body)).questions).toEqual({
-    trade_instruction: { type: "noul", instructions: "Buy or sell?" },
-    route: {
-      type: "choice",
-      instructions: "Which category is this activity?",
-      criteria: { execute: "Places or submits trades", none: "None of these" },
-    },
-  });
-});
-
-test("a score that is missing or not between 0 and 1, or a routing pick that isn't an option, is left out", async () => {
+test("a score that is missing or not between 0 and 1 is left out", async () => {
   const { fetch } = stubFetch(() =>
     envelope({
       model: "clef-flash",
@@ -122,11 +79,6 @@ test("a score that is missing or not between 0 and 1, or a routing pick that isn
         good: { type: "noul", noul: 0.4 },
         too_high: { type: "noul", noul: 1.7 },
         wrong_type: { type: "noul", noul: "high" },
-        route: {
-          type: "choice",
-          choice: "something-else",
-          probabilities: { "something-else": 0.8 },
-        },
       },
     }),
   );
@@ -134,7 +86,6 @@ test("a score that is missing or not between 0 and 1, or a routing pick that isn
   const answer = await client(fetch).ask({
     state: "Buy 10k VOD now",
     questions: ["good", "too_high", "wrong_type", "missing"].map((id) => ({ id, text: `${id}?` })),
-    routing: { id: "route", text: "Which?", options: { execute: "Trades", none: "None" } },
   });
 
   expect(answer).toEqual({ ok: true, model: "clef-flash", scores: { good: 0.4 } });
@@ -239,4 +190,44 @@ test("an error status, a failed envelope, a network error or a garbled body answ
       answer: { ok: false, reason: "unavailable", detail },
     });
   }
+});
+
+test("a local Clef (e.g. on Ollama) is called at its URL with no token, and its bare reply is read", async () => {
+  const { fetch, sent } = stubFetch(() =>
+    Response.json({
+      model: "clef-flash",
+      answers: { breach: { type: "noul", noul: 0.94 } },
+      usage: { input_tokens: 149, output_tokens: 0 },
+    }),
+  );
+
+  const answer = await client(fetch, {
+    endpoint: { url: "http://localhost:11434/v1/systemone" },
+  }).ask({
+    state: "Trade booked outside approved venue list.",
+    questions: [{ id: "breach", text: "Breach?" }],
+  });
+
+  expect(answer).toEqual({ ok: true, model: "clef-flash", scores: { breach: 0.94 } });
+  expect(sent[0]?.url).toBe("http://localhost:11434/v1/systemone");
+  expect(new Headers(sent[0]?.init.headers).has("authorization")).toBe(false);
+});
+
+test("a local Clef's error reply answers unavailable with its message", async () => {
+  const { fetch } = stubFetch(() =>
+    Response.json({ error: "model 'clef-flash' not found" }, { status: 404 }),
+  );
+
+  const answer = await client(fetch, {
+    endpoint: { url: "http://localhost:11434/v1/systemone" },
+  }).ask({
+    state: "x",
+    questions: [{ id: "q", text: "Q?" }],
+  });
+
+  expect(answer).toEqual({
+    ok: false,
+    reason: "unavailable",
+    detail: "Clef answered 404: model 'clef-flash' not found",
+  });
 });

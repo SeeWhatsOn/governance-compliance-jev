@@ -4,14 +4,21 @@ import { parseCueErrors, pointAtUserField } from "./read-cue-errors";
 /** One problem with a Gemara document, shaped so an LLM can fix it and retry. */
 export type SchemaError = { path: string; message: string };
 
-/** Which of the three Gemara documents (control catalog, policy, sensitive activities) an error is in. */
-export type ToolErrorDocument = "controlCatalog" | "policy" | "sensitiveActivities";
+/** A schema error tagged with the index of its document in the list sent, as the MCP tools and upload report it. */
+export type ToolError = SchemaError & { document: number };
 
-/** A schema error tagged with its document, as the MCP tools and ingest report it. */
-export type ToolError = SchemaError & { document: ToolErrorDocument };
+/** Checks every document and tags each error with its document's index. */
+export async function checkGemaraDocuments(docs: readonly unknown[]): Promise<ToolError[]> {
+  const perDocument = await Promise.all(
+    docs.map(async (doc, document) =>
+      (await checkGemaraDocument(doc)).map((error): ToolError => ({ document, ...error })),
+    ),
+  );
+  return perDocument.flat();
+}
 
-// Vendored Gemara v1.6.0 CUE schemas (see schemas/gemara/VERSION).
-const SCHEMA_DIR = `${import.meta.dir}/../../../schemas/gemara`;
+/** Where the vendored Gemara v1.6.0 CUE schemas live (see schemas/gemara/VERSION). */
+export const SCHEMA_DIR = `${import.meta.dir}/../../../schemas/gemara`;
 
 /** The Gemara schema version every document must declare in `metadata.gemara-version`. */
 export const GEMARA_VERSION = "1.6.0";

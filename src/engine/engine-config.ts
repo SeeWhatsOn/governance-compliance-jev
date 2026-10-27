@@ -1,6 +1,6 @@
 import packageJson from "../../package.json" with { type: "json" };
 
-/** One caller's bearer token and the email it stands for (used as approver, rejecter or retirer). */
+/** One caller's bearer token and the email it stands for (recorded as who uploaded a rule set). */
 export type ApiKey = { email: string; key: string };
 
 /** Settings for one engine deployment. */

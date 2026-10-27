@@ -37,7 +37,7 @@ export function textOf(result: CallResult): string {
   return content.map((part: { type: string; text?: string }) => part.text ?? "").join("\n");
 }
 
-/** The errors in a failed scaffold or submit tool result. */
+/** The errors in a failed check or submit tool result. */
 export function errorsOf(result: CallResult): ToolError[] {
   return (JSON.parse(textOf(result)) as { errors: ToolError[] }).errors;
 }

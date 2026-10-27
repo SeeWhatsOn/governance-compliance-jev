@@ -6,7 +6,8 @@ import { clefFromEnv } from "./clef-from-env.ts";
 // Uses CLEF_MODEL and CLEF_TIMEOUT_MS like the engine; the timeout is raised to 10 s unless set.
 
 const hasCredentials = Boolean(
-  process.env.CLOUDFLARE_ACCOUNT_ID?.trim() && process.env.CLOUDFLARE_API_TOKEN?.trim(),
+  process.env.CLEF_URL?.trim() ||
+  (process.env.CLOUDFLARE_ACCOUNT_ID?.trim() && process.env.CLOUDFLARE_API_TOKEN?.trim()),
 );
 const question = {
   id: "trade_instruction",
@@ -37,29 +38,6 @@ test.skipIf(!hasCredentials)(
     expect(trade.model).toBe(clef.model);
     expect(trade.scores.trade_instruction).toBeGreaterThan(0.5);
     expect(smallTalk.scores.trade_instruction).toBeLessThan(0.5);
-  },
-  30_000,
-);
-
-test.skipIf(!hasCredentials)(
-  "real Clef answers a routing question with one of the options",
-  async () => {
-    const answer = await realClef().ask({
-      state: {
-        intent: "acme.PlaceBlockTrade",
-        context: { type: "acme.order", side: "buy", quantity: 10000 },
-      },
-      questions: [],
-      routing: {
-        id: "route",
-        text: "Which category is this activity?",
-        options: { execute: "Places or submits trades", none: "None of these" },
-      },
-    });
-
-    if (!answer.ok) throw new Error(`Clef gave no answer: ${answer.detail}`);
-    expect(["execute", "none"]).toContain(answer.routing?.choice ?? "");
-    expect(answer.routing?.confidence).toBeGreaterThan(0);
   },
   30_000,
 );

@@ -120,7 +120,7 @@ For more information, read the Bun API docs in `node_modules/bun-types/docs/**.m
 
 ## Before a PR
 
-The pre-commit hook already runs format, lint, type check and unit tests (`bun run ci`). End-to-end tests call real Clef and the real LLM, so they run by hand instead:
+The pre-commit hook already runs format, lint, type check and unit tests (`bun run ci`). End-to-end tests call real Clef, so they run by hand instead:
 
 - Run `bun run test:e2e` before opening a PR or marking one ready, and put the result in the PR body.
-- It needs `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `ANTHROPIC_API_KEY`. Without them the tests skip; write "e2e not run: no credentials" in the PR body so the reviewer knows.
+- It needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Without them the tests skip; write "e2e not run: no credentials" in the PR body so the reviewer knows.

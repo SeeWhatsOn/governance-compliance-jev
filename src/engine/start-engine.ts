@@ -1,4 +1,5 @@
 import type { BunRequest, Server } from "bun";
+import { sailExtensionRoutes } from "../sail-extension/extension-routes.ts";
 import { callerFor } from "./api-key-auth.ts";
 import type { EngineConfig } from "./engine-config.ts";
 import type { EngineDeps } from "./engine-deps.ts";
@@ -84,6 +85,7 @@ export function startEngine({
       ...toBunRoutes(routes, config, deps),
       // Public so the host can check it without a key: only a status, no engine ID or other detail.
       "/health": { GET: () => health(deps) },
+      ...sailExtensionRoutes(),
     },
     fetch: (req) => (callerFor(req, config.apiKeys) === null ? unauthorised() : notFound()),
   });

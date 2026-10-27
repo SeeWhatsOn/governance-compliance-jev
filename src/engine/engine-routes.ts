@@ -15,15 +15,17 @@ export type RouteContext = {
 
 /**
  * One route a feature adds. `path` is relative to `/engines/{engineId}`:
- * "" is the engine itself, "/rule-sets" becomes `/engines/{engineId}/rule-sets`.
+ * "" is the engine itself, "/decide" becomes `/engines/{engineId}/decide`.
  */
 export type EngineRoute = {
   method: RouteMethod;
   path: string;
+  /** True when a browser on another origin may call it: answers preflights and adds CORS headers. */
+  cors?: boolean;
   handle: (req: Request, ctx: RouteContext) => Response | Promise<Response>;
 };
 
-/** The engine's one 404 body, for unknown paths, engine IDs, rule sets and decisions. */
+/** The engine's one 404 body, for unknown paths, engine IDs and decisions. */
 export function notFound(): Response {
   return Response.json({ error: "Not found" }, { status: 404 });
 }

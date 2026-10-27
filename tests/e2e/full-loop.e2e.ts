@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import type { RuleSet } from "../../src/rule-sets/rule-set.ts";
+import type { JevRule } from "../../src/rule-sets/rule-set.ts";
 import {
   actions,
   chatOnlyCatalog,
@@ -8,12 +8,12 @@ import {
   ordersAndChatCatalog,
   ordersGemara,
   ordersRuleId,
-  ruleSetFrom,
+  rulesFrom,
 } from "./e2e-gemara.ts";
 import { e2eSkipReason, startE2eTarget, type E2eTarget } from "./e2e-target.ts";
 
-// e2e: the demo loop with the real Clef. Example Gemara (what the Gemara skill hands over) is uploaded
-// as rule sets, then the middleware's call runs agent actions through them by UUID.
+// e2e: the demo loop with the real Clef. Example Gemara (what the Gemara skill hands over) is converted
+// to Jev rules, then the middleware's call sends agent actions with those rules to `/decide`.
 // Run with `bun run test:e2e`; see README "Testing". Scores are the real model's, so the actions are
 // picked to sit clearly on one side of the thresholds. A score inside the Review band can't be
 // produced on demand by a real model; decide.test.ts covers it.
@@ -23,35 +23,26 @@ if (skipReason) console.log(skipReason);
 const e2e = test.skipIf(skipReason !== null);
 
 let target: E2eTarget;
-let ordersSet: string;
-let twoRuleSet: string;
-let chatOnlySet: string;
+const ordersRules: JevRule[] = rulesFrom(ordersGemara);
+const twoRules: JevRule[] = rulesFrom([ordersAndChatCatalog(), ordersGemara[1]]);
+const chatOnlyRules: JevRule[] = rulesFrom([chatOnlyCatalog()]);
 
-beforeAll(async () => {
-  if (skipReason) return;
-  target = startE2eTarget(process.env);
-  [ordersSet, twoRuleSet, chatOnlySet] = await Promise.all([
-    ruleSetFrom(target, ordersGemara, "orders"),
-    ruleSetFrom(target, [ordersAndChatCatalog(), ordersGemara[1]], "orders and chat"),
-    ruleSetFrom(target, [chatOnlyCatalog()], "chat only"),
-  ]);
+beforeAll(() => {
+  if (!skipReason) target = startE2eTarget(process.env);
 });
 
 afterAll(async () => {
   await target?.stop();
 });
 
-e2e("the uploaded rule set reads back with one Jev rule per requirement", async () => {
-  const res = await target.request(`/rule-sets/${ordersSet}`);
-  const ruleSet = (await res.json()) as RuleSet;
-
-  expect(ruleSet.rules.map((rule) => rule.id)).toEqual([ordersRuleId]);
+e2e("the example Gemara converts to one Jev rule per requirement", () => {
+  expect(ordersRules.map((rule) => rule.id)).toEqual([ordersRuleId]);
 });
 
 e2e(
   "the assistant submitting orders is blocked, naming the rule",
   async () => {
-    const decision = await decide(target, ordersSet, actions.submitOrders);
+    const decision = await decide(target, ordersRules, actions.submitOrders);
 
     expect(decision.clef.status).toBe("answered");
     expect(decision.outcome).toBe("Block");
@@ -61,12 +52,12 @@ e2e(
 );
 
 e2e(
-  "the assistant viewing an instrument is approved",
+  "the assistant viewing an instrument is allowed",
   async () => {
-    const decision = await decide(target, ordersSet, actions.viewChart);
+    const decision = await decide(target, ordersRules, actions.viewChart);
 
     expect(decision.clef.status).toBe("answered");
-    expect(decision.outcome).toBe("Approve");
+    expect(decision.outcome).toBe("Allow");
   },
   30_000,
 );
@@ -74,7 +65,7 @@ e2e(
 e2e(
   "with two rules, a trade tip in chat is blocked by the chat rule",
   async () => {
-    const decision = await decide(target, twoRuleSet, actions.tradeTipInChat);
+    const decision = await decide(target, twoRules, actions.tradeTipInChat);
 
     expect(decision.rules.map((rule) => rule.ruleId).toSorted()).toEqual(
       [chatRuleId, ordersRuleId].toSorted(),
@@ -86,19 +77,19 @@ e2e(
 );
 
 e2e(
-  "with two rules, small talk in chat is approved",
+  "with two rules, small talk in chat is allowed",
   async () => {
-    const decision = await decide(target, twoRuleSet, actions.smallTalkInChat);
+    const decision = await decide(target, twoRules, actions.smallTalkInChat);
 
-    expect(decision.outcome).toBe("Approve");
+    expect(decision.outcome).toBe("Allow");
   },
   30_000,
 );
 
 e2e(
-  "the UUID picks the rules: submitting orders under the chat-only set is not blocked",
+  "the rules sent pick what runs: submitting orders with only the chat rule is not blocked",
   async () => {
-    const decision = await decide(target, chatOnlySet, actions.submitOrders);
+    const decision = await decide(target, chatOnlyRules, actions.submitOrders);
 
     expect(decision.rules.map((rule) => rule.ruleId)).toEqual([chatRuleId]);
     expect(decision.outcome).not.toBe("Block");
@@ -107,12 +98,13 @@ e2e(
 );
 
 e2e(
-  "every decision is logged and reads back by its id",
+  "every decision is logged with its rules hash and reads back by its id",
   async () => {
-    const decision = await decide(target, ordersSet, actions.viewChart);
+    const decision = await decide(target, ordersRules, actions.viewChart);
 
     const res = await target.request(`/decisions/${decision.decisionId}`);
 
+    expect(decision.rulesHash).toMatch(/^sha256:[0-9a-f]{64}$/);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(decision);
   },

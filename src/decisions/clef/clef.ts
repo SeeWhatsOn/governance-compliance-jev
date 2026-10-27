@@ -12,7 +12,7 @@ export type ClefRequest = {
   questions: ClefScoreQuestion[];
 };
 
-/** Why Clef gave no answer. Either way the decision goes to Review, never Approve. */
+/** Why Clef gave no answer. Either way the decision goes to Review, never Allow. */
 export type ClefFailure = "timeout" | "unavailable";
 
 /** Plain words for a Clef failure, as decision messages show it. */

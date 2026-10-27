@@ -8,6 +8,7 @@ import {
   type ChangeResult,
 } from "./manage-rule-sets.ts";
 import { RuleSetCard } from "./RuleSetCard.tsx";
+import { useSettingsChange } from "./use-settings-change.ts";
 import type { SailExtensionConfigProps, SailExtensionStorage } from "../sail-contract.ts";
 import {
   readEngineSettings,
@@ -93,14 +94,15 @@ type EngineSectionProps = {
 function EngineSection({ saved, storage, reload }: EngineSectionProps) {
   const [engineId, setEngineId] = useState(saved?.engineId ?? "");
   const [apiKey, setApiKey] = useState(saved?.apiKey ?? "");
-  const [errors, setErrors] = useState<string[]>([]);
+  const { errors, run } = useSettingsChange();
   const [savedNote, setSavedNote] = useState(false);
 
   async function save() {
-    const result = await saveEngineSettings(storage, { engineId, apiKey });
-    setErrors(result.ok ? [] : result.errors);
-    setSavedNote(result.ok);
-    if (result.ok) reload();
+    setSavedNote(false);
+    await run(saveEngineSettings(storage, { engineId, apiKey }), () => {
+      setSavedNote(true);
+      reload();
+    });
   }
 
   return (
@@ -126,13 +128,7 @@ function EngineSection({ saved, storage, reload }: EngineSectionProps) {
 
 function PasteSection({ add }: { add: (text: string) => Promise<ChangeResult> }) {
   const [text, setText] = useState("");
-  const [errors, setErrors] = useState<string[]>([]);
-
-  async function submit() {
-    const result = await add(text);
-    setErrors(result.ok ? [] : result.errors);
-    if (result.ok) setText("");
-  }
+  const { errors, run } = useSettingsChange();
 
   return (
     <div style={{ marginTop: 16 }}>
@@ -146,7 +142,11 @@ function PasteSection({ add }: { add: (text: string) => Promise<ChangeResult> })
           style={styles.textarea}
         />
       </label>
-      <button type="button" disabled={text.trim() === ""} onClick={() => void submit()}>
+      <button
+        type="button"
+        disabled={text.trim() === ""}
+        onClick={() => void run(add(text), () => setText(""))}
+      >
         Add rule set
       </button>
       <ErrorList errors={errors} />

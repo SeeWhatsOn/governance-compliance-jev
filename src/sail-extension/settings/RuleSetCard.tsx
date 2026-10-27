@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ChangeResult } from "./manage-rule-sets.ts";
 import type { StoredRuleSet } from "../stored-settings.ts";
 import { ErrorList } from "./ErrorList.tsx";
+import { useSettingsChange } from "./use-settings-change.ts";
 
 type RuleSetCardProps = {
   set: StoredRuleSet;
@@ -15,15 +16,9 @@ export function RuleSetCard({ set, onToggle, onSave, onDelete }: RuleSetCardProp
   // In-flight form text only; the saved file always comes from storage through `set`.
   const [draft, setDraft] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [errors, setErrors] = useState<string[]>([]);
+  const { errors, run, clearErrors } = useSettingsChange();
   const { file } = set;
   const ruleCount = file.rules.length;
-
-  async function run(change: Promise<ChangeResult>, onDone: () => void) {
-    const result = await change;
-    setErrors(result.ok ? [] : result.errors);
-    if (result.ok) onDone();
-  }
 
   return (
     <li style={styles.card}>
@@ -32,7 +27,7 @@ export function RuleSetCard({ set, onToggle, onSave, onDelete }: RuleSetCardProp
           <input
             type="checkbox"
             checked={set.enabled}
-            onChange={(event) => void run(onToggle(event.target.checked), () => {})}
+            onChange={(event) => void run(onToggle(event.target.checked))}
           />
           <strong>{file.name}</strong>
         </label>
@@ -52,7 +47,7 @@ export function RuleSetCard({ set, onToggle, onSave, onDelete }: RuleSetCardProp
           </button>
           {confirmingDelete ? (
             <>
-              <button type="button" onClick={() => void run(onDelete(), () => {})}>
+              <button type="button" onClick={() => void run(onDelete())}>
                 Yes, delete “{file.name}”
               </button>
               <button type="button" onClick={() => setConfirmingDelete(false)}>
@@ -82,7 +77,7 @@ export function RuleSetCard({ set, onToggle, onSave, onDelete }: RuleSetCardProp
               type="button"
               onClick={() => {
                 setDraft(null);
-                setErrors([]);
+                clearErrors();
               }}
             >
               Cancel

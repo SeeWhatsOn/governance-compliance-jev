@@ -63,16 +63,6 @@ function toBunRoutes(routes: EngineRoute[], config: EngineConfig, deps: EngineDe
   return bunRoutes;
 }
 
-// Healthy means the engine can still read its database, not just that the process is up.
-function health(deps: EngineDeps): Response {
-  try {
-    deps.db.query("SELECT 1").get();
-    return Response.json({ status: "ok" });
-  } catch {
-    return Response.json({ status: "unavailable" }, { status: 503 });
-  }
-}
-
 /** Starts the engine HTTP server. Port 0 picks a free port. */
 export function startEngine({
   config,
@@ -84,7 +74,7 @@ export function startEngine({
     routes: {
       ...toBunRoutes(routes, config, deps),
       // Public so the host can check it without a key: only a status, no engine ID or other detail.
-      "/health": { GET: () => health(deps) },
+      "/health": { GET: () => Response.json({ status: "ok" }) },
       ...sailExtensionRoutes(),
     },
     fetch: (req) => (callerFor(req, config.apiKeys) === null ? unauthorised() : notFound()),

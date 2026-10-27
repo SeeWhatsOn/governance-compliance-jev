@@ -4,8 +4,6 @@ node_modules
 .claude
 .cursor
 docs
-*.sqlite
-*.sqlite-*
 .env*
 **/*.test.ts
 **/*.e2e.ts

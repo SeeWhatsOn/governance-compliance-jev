@@ -2,6 +2,8 @@
 
 Date: 2026-10-23 · Status: Accepted · Issue: #15
 
+> **Partly superseded** by [ADR 0007](0007-stateless-engine-no-database.md): no database, volume or Litestream any more, and `/health` no longer reads a database.
+
 ## Context
 
 The engine keeps its rule store and evaluation logs in one SQLite file ([ADR 0002](0002-sqlite-rule-store.md)), so it needs an always-on host with a real disk. The demo runs for a few days.

@@ -84,7 +84,7 @@ export function ruleSet(
 
 const engineSettings = { engineId: "desk-1", apiKey: "dev-key" };
 
-/** A `/decide` reply naming rule ar01. */
+/** A `/decide` reply naming rule ar01 of the default set "all". */
 export function decision(outcome: "Allow" | "Review" | "Block", score: number, message: string) {
   return {
     decisionId: "dec-1",
@@ -95,7 +95,7 @@ export function decision(outcome: "Allow" | "Review" | "Block", score: number, m
     correlationId: "req-1",
     decidedAt: "2026-10-27T00:00:00.000Z",
     clef: { model: "clef-fake", status: "answered" },
-    rules: [{ ruleId: "ar01", controlId: "c01", score, outcome }],
+    rules: [{ ruleId: "all/ar01", controlId: "c01", score, outcome }],
   };
 }
 

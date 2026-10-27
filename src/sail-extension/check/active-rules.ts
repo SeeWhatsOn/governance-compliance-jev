@@ -3,11 +3,8 @@ import type { RulesFile } from "../../rule-sets/rules-file.ts";
 import type { StoredRuleSets } from "../stored-settings.ts";
 import type { WatchedActivity } from "./watched-activity.ts";
 
-/** Which rules apply to a message: none, all rules of the matching sets, or a clash of rule ids. */
-export type ActiveRules =
-  | { kind: "none" }
-  | { kind: "rules"; rules: JevRule[] }
-  | { kind: "duplicateIds"; ruleIds: string[] };
+/** Which rules apply to a message: none, or all rules of the matching sets. */
+export type ActiveRules = { kind: "none" } | { kind: "rules"; rules: JevRule[] };
 
 // Watch matching, per rule set: every non-empty list must contain the message's value, and an
 // empty list means "any" for its field. So a set whose three lists are all empty matches every
@@ -23,16 +20,14 @@ function watchMatches(watch: RulesFile["watch"], { activity, contextType }: Watc
   );
 }
 
-/** Joins the rules of every enabled set whose watch matches the message. */
+/**
+ * Joins the rules of every enabled set whose watch matches the message. Each rule's id becomes
+ * `<set id>/<rule id>`: rule ids are the engine's question ids and must not repeat, and set ids
+ * are unique, so two sets can share a rule id and every decision still names the set.
+ */
 export function activeRules(sets: StoredRuleSets, watched: WatchedActivity): ActiveRules {
   const rules = Object.values(sets)
     .filter((set) => set.enabled && watchMatches(set.file.watch, watched))
-    .flatMap((set) => set.file.rules);
-  if (rules.length === 0) return { kind: "none" };
-  // Rule ids are the engine's question ids, so it refuses a repeat; say which ones clash instead.
-  const seen = new Set<string>();
-  const repeated = new Set<string>();
-  for (const rule of rules) (seen.has(rule.id) ? repeated : seen).add(rule.id);
-  if (repeated.size > 0) return { kind: "duplicateIds", ruleIds: [...repeated] };
-  return { kind: "rules", rules };
+    .flatMap((set) => set.file.rules.map((rule) => ({ ...rule, id: `${set.id}/${rule.id}` })));
+  return rules.length === 0 ? { kind: "none" } : { kind: "rules", rules };
 }

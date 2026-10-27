@@ -24,7 +24,7 @@ test("Allow: the engine gets the rules and the activity, and the message goes on
       url: "http://engine.test/engines/desk-1/decide",
       headers: expect.any(Headers),
       body: {
-        rules: ruleSet("all", {}).file.rules,
+        rules: ruleSet("all", {}).file.rules.map((rule) => ({ ...rule, id: "all/ar01" })),
         activity: {
           kind: "raiseIntent",
           sourceAppId: "ai-portfolio-assistant",
@@ -60,7 +60,7 @@ test("Block: Sail never sees it, the sender gets an FDC3 error, and the reason g
   const reason = {
     type: "jev.decision",
     outcome: "Block",
-    rule: "ar01",
+    rule: "all/ar01",
     score: 0.94,
     message: "Blocked by ar01 (score 0.94).",
     correlationId: "req-1",
@@ -110,7 +110,7 @@ test("Review: the host's reviewer sees the rule and the action, and Allow sends 
 
   expect(asked).toEqual([
     {
-      ruleId: "ar01",
+      ruleId: "all/ar01",
       score: 0.6,
       message: "Review: ar01 (score 0.60).",
       activity: expect.objectContaining({ kind: "raiseIntent", intent: "demo.SubmitOrders" }),
@@ -131,7 +131,7 @@ test("Review: the reviewer's Block refuses it, with their note in the reason", a
   expect(forwarded).toEqual([]);
   expect(decisionEvents(posted)[0]?.message.payload).toMatchObject({
     context: {
-      rule: "ar01",
+      rule: "all/ar01",
       message: "Review: ar01 (score 0.60). Blocked in review. Not during market close.",
     },
   });

@@ -37,7 +37,11 @@ test("only enabled sets whose watch matches send rules; empty lists match anythi
   await wrapped.receive(raiseIntent, agent);
 
   const sent = engineCalls[0]?.body as { rules: { id: string }[] };
-  expect(sent.rules.map((rule) => rule.id)).toEqual(["r-intent", "r-context", "r-all"]);
+  expect(sent.rules.map((rule) => rule.id)).toEqual([
+    "this-intent/r-intent",
+    "order-context/r-context",
+    "all-three/r-all",
+  ]);
 });
 
 test("a set that lists intents never matches a broadcast", async () => {
@@ -51,16 +55,16 @@ test("a set that lists intents never matches a broadcast", async () => {
   expect(forwarded).toEqual([broadcast]);
 });
 
-test("rule ids shared by two active sets skip the check with a warning", async () => {
-  const { wrapped, forwarded, engineCalls, logs } = setup({
+test("each rule goes to the engine as <set id>/<rule id>, so the same id in two sets is still checked", async () => {
+  const { wrapped, forwarded, engineCalls } = setup({
     sets: [ruleSet("one", {}, ["ar01"]), ruleSet("two", {}, ["ar01"])],
   });
 
   await wrapped.receive(raiseIntent, agent);
 
-  expect(engineCalls).toEqual([]);
+  const sent = engineCalls[0]?.body as { rules: { id: string }[] };
+  expect(sent.rules.map((rule) => rule.id)).toEqual(["one/ar01", "two/ar01"]);
   expect(forwarded).toEqual([raiseIntent]);
-  expect(logs.join("\n")).toContain("ar01");
 });
 
 test("settings are re-read on every message, so a set turned off stops applying", async () => {

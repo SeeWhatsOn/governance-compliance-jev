@@ -55,13 +55,6 @@ export function wrapWithGovernanceCheck(
 
     const active = activeRules(await readRuleSets(ctx.storage), watched);
     if (active.kind === "none") return instance.receive(message, from);
-    if (active.kind === "duplicateIds") {
-      instance.log(
-        `[jev] Not checked: rule ids ${active.ruleIds.join(", ")} appear in more than one ` +
-          `active rule set. Turn one set off or rename the rules.`,
-      );
-      return instance.receive(message, from);
-    }
 
     const deadline = startDeadline(deadlineMs);
     try {

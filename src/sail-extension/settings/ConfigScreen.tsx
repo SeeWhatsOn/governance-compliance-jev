@@ -7,7 +7,6 @@ import {
   setRuleSetEnabled,
   type ChangeResult,
 } from "./manage-rule-sets.ts";
-import { ruleIdClashes } from "./rule-id-clashes.ts";
 import { RuleSetCard } from "./RuleSetCard.tsx";
 import type { SailExtensionConfigProps, SailExtensionStorage } from "../sail-contract.ts";
 import {
@@ -51,7 +50,6 @@ type PanelProps = {
 
 function SettingsPanel({ settings, storage, reload }: PanelProps) {
   const { sets, engine } = use(settings);
-  const clashes = ruleIdClashes(sets);
 
   // Runs a change, then re-reads storage so the screen shows what was actually saved.
   async function change(result: Promise<ChangeResult>): Promise<ChangeResult> {
@@ -65,16 +63,6 @@ function SettingsPanel({ settings, storage, reload }: PanelProps) {
       <EngineSection saved={engine} storage={storage} reload={reload} />
       <section>
         <h3>Rule sets</h3>
-        {clashes.length > 0 && (
-          <div role="status" style={styles.warning}>
-            <p style={{ margin: 0 }}>Switched-on rule sets share rule ids:</p>
-            <ul style={{ margin: 0 }}>
-              {clashes.map((clash) => (
-                <li key={clash}>{clash}</li>
-              ))}
-            </ul>
-          </div>
-        )}
         {Object.keys(sets).length === 0 ? (
           <p>No rule sets yet. Paste a rules file from the Gemara skill below.</p>
         ) : (
@@ -171,6 +159,5 @@ const styles = {
   field: { display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 },
   hint: { opacity: 0.7 },
   list: { display: "flex", flexDirection: "column", gap: 8, padding: 0 },
-  warning: { border: "1px solid #e0a800", borderRadius: 6, padding: 8, marginBottom: 8 },
   textarea: { width: "100%", boxSizing: "border-box", fontFamily: "monospace" },
 } as const;

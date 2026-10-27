@@ -36,7 +36,7 @@ function ruleSet(id: string, name: string): StoredRuleSet {
   return { id, enabled: true, file };
 }
 
-test("draws what's in storage: engine settings, every rule set, and shared rule id warnings", async () => {
+test("draws what's in storage: engine settings, and every rule set, with no warning for a rule id two sets share", async () => {
   const html = await render(
     memoryStorage({
       [ENGINE_SETTINGS_KEY]: { engineId: "engine-7", apiKey: "secret" },
@@ -47,9 +47,8 @@ test("draws what's in storage: engine settings, every rule set, and shared rule 
   expect(html).toContain('value="engine-7"');
   expect(html).toContain("Portfolio");
   expect(html).toContain("Trade desk");
-  expect(html).toContain(
-    "Rule &quot;ar01&quot; is in both &quot;Portfolio&quot; and &quot;Trade desk&quot;.",
-  );
+  // The check names each rule by its set, so a shared rule id is fine.
+  expect(html).not.toContain("share rule ids");
 });
 
 test("an empty storage shows how to start", async () => {

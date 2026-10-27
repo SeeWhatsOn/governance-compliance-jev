@@ -1,7 +1,8 @@
 // The Sail extension contract, copied from `@finos/sail-extension` (finos/FDC3-Sail PR 396,
 // branch `pluggable-sail`, commit c2ed8581) because that package isn't on npm.
 // Kept as close to the original as possible so a re-diff shows drift; the only changes are
-// local structural types in place of its `@finos/sail-headless-agent` and `react` imports.
+// local structural types in place of its `@finos/sail-headless-agent` and `react` imports, and
+// `MountElement` in place of `HTMLElement`, so the isomorphic core type-checks without DOM types.
 // `sail-contract.test.ts` checks our built modules still pass its duck-type checks.
 
 /** The parts of Sail's `FDC3ServerInstance` an extension uses; the real object has more. */
@@ -80,6 +81,9 @@ export type SailExtensionConfigProps = {
   storage: SailExtensionStorage;
 };
 
+/** The element the host draws a UI into: an `HTMLElement` in the original; only UI code needs more. */
+export type MountElement = object;
+
 /** One browser UI module. Hosts only ever call `mount`; `ConfigScreen` must still be a function. */
 export type SailExtensionUI = {
   id: string;
@@ -87,7 +91,7 @@ export type SailExtensionUI = {
   type: string;
   // A React `ComponentType` in the original; any function passes the host's check.
   ConfigScreen: (props: SailExtensionConfigProps) => unknown;
-  mount?(el: HTMLElement, props: SailExtensionConfigProps): () => void;
+  mount?(el: MountElement, props: SailExtensionConfigProps): () => void;
 };
 
 /**

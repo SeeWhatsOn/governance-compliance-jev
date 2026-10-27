@@ -8,7 +8,7 @@
     "prepare": "git config core.hooksPath .github/hooks",
     "start": "bun index.ts",
     "mcp": "bun src/write-rules/mcp-tool/start-mcp-server.ts",
-    "typecheck": "bun check",
+    "typecheck": "bun check && bun check -p src/sail-extension/tsconfig.core.json",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",

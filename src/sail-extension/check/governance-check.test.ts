@@ -189,13 +189,38 @@ test("an engine error reply with no review hook is Block", async () => {
 
   expect(forwarded).toEqual([]);
   expect(decisionEvents(posted)[0]?.message.payload).toMatchObject({
-    context: {
-      rule: null,
-      score: null,
-      message: "Engine unreachable: HTTP 400. Blocked: Sail has no review step.",
-    },
+    context: { rule: null, score: null },
   });
 });
+
+// Every failure still goes to Review, but the reason says what to fix.
+test.each([
+  [
+    400,
+    { error: "Bad decision request. rules.0.thresholds: review must not be above block" },
+    "Engine refused the rules: Bad decision request. rules.0.thresholds: review must not be above block.",
+  ],
+  [401, { error: "Unauthorized" }, "Engine refused the API key: check it in the settings."],
+  [403, { error: "Forbidden" }, "Engine refused the API key: check it in the settings."],
+  [404, { error: "Not found" }, "Engine ID not found: check it in the settings."],
+  [500, { error: "boom" }, "Engine error: HTTP 500."],
+])(
+  "an HTTP %i reply goes to Review with a reason that says what to fix",
+  async (status, body, reason) => {
+    const asked: ReviewDetails[] = [];
+    const { wrapped } = setup({
+      engine: () => Response.json(body, { status }),
+      requestReview: async (details) => {
+        asked.push(details);
+        return { outcome: "Allow" };
+      },
+    });
+
+    await wrapped.receive(raiseIntent, agent);
+
+    expect(asked[0]?.message).toBe(reason);
+  },
+);
 
 test("an engine slower than the deadline is cut off, and with no time left to review, blocked", async () => {
   let signal: AbortSignal | undefined;

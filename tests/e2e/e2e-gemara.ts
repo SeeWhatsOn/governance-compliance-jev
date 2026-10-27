@@ -1,6 +1,9 @@
 import catalog from "../../src/write-rules/examples/gemara/min-ctl-006-control-catalog.json" with { type: "json" };
 import policy from "../../src/write-rules/examples/gemara/min-ctl-006-policy.json" with { type: "json" };
 import type { Decision } from "../../src/decisions/decide.ts";
+import { convertGemara } from "../../src/rule-sets/convert-gemara.ts";
+import type { JsonObject } from "../../src/rule-sets/json-object.ts";
+import type { JevRule } from "../../src/rule-sets/rule-set.ts";
 import type { E2eTarget } from "./e2e-target.ts";
 
 // Demo Gemara and calls shared by the e2e suite and the smoke script.
@@ -14,7 +17,7 @@ export const chatRuleId = "apa-ctl-007-chat-no-trade-tips.ar01";
 /** The example control catalog and policy, as the Gemara skill would hand them over. */
 export const ordersGemara: [typeof catalog, typeof policy] = [catalog, policy];
 
-/** The example catalog plus a chat control, so one rule set holds two rules. */
+/** The example catalog plus a chat control, so one check sends two rules. */
 export function ordersAndChatCatalog(): typeof catalog {
   const both = structuredClone(catalog);
   const orders = both.controls[0]!;
@@ -34,46 +37,42 @@ export function ordersAndChatCatalog(): typeof catalog {
   return both;
 }
 
-/** A catalog holding only the chat control, for a second, separate rule set. */
+/** A catalog holding only the chat control, for a second, separate set of rules. */
 export function chatOnlyCatalog(): typeof catalog {
   const only = ordersAndChatCatalog();
   only.controls = only.controls.filter((control) => control.id !== "apa-ctl-006-execute-prohibit");
   return only;
 }
 
-/** Uploads Gemara as a rule set. Returns the raw response so callers can check refusals too. */
-export function uploadRuleSet(
+/** Converts Gemara to Jev rules in-process, as the Gemara skill does before the rules go to Sail. */
+export function rulesFrom(documents: JsonObject[]): JevRule[] {
+  const conversion = convertGemara(documents);
+  if (!conversion.ok) throw new Error(`Conversion failed: ${conversion.error}`);
+  return conversion.rules;
+}
+
+/** Sends one FDC3 action with its rules to `/decide`. Returns the raw response so callers can check refusals. */
+export function sendDecide(
   target: E2eTarget,
-  documents: unknown[],
-  name = "e2e",
+  rules: unknown,
+  activity: Record<string, unknown>,
 ): Promise<Response> {
-  return target.request("/rule-sets", {
+  return target.request("/decide", {
     method: "POST",
-    body: JSON.stringify({ name: `${name} ${new Date().toISOString()}`, documents }),
+    body: JSON.stringify({
+      rules,
+      activity: { correlationId: `e2e-${crypto.randomUUID()}`, ...activity },
+    }),
   });
 }
 
-/** Uploads Gemara and returns the new rule set's UUID; throws when the engine refuses it. */
-export async function ruleSetFrom(
-  target: E2eTarget,
-  documents: unknown[],
-  name?: string,
-): Promise<string> {
-  const res = await uploadRuleSet(target, documents, name);
-  if (res.status !== 201) throw new Error(`Upload failed ${res.status}: ${await res.text()}`);
-  return ((await res.json()) as { ruleSetId: string }).ruleSetId;
-}
-
-/** Runs one FDC3 action through a rule set, as the middleware does; throws on anything but 200. */
+/** Runs one FDC3 action through the rules, as the middleware does; throws on anything but 200. */
 export async function decide(
   target: E2eTarget,
-  ruleSetId: string,
+  rules: JevRule[],
   activity: Record<string, unknown>,
 ): Promise<Decision> {
-  const res = await target.request(`/rule-sets/${ruleSetId}/decide`, {
-    method: "POST",
-    body: JSON.stringify({ correlationId: `e2e-${crypto.randomUUID()}`, ...activity }),
-  });
+  const res = await sendDecide(target, rules, activity);
   if (res.status !== 200) throw new Error(`Decide failed ${res.status}: ${await res.text()}`);
   return (await res.json()) as Decision;
 }

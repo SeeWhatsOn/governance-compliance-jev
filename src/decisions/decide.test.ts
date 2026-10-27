@@ -12,14 +12,14 @@ function answered(scores: Record<string, number>) {
   return { ok: true as const, model: "clef-fake", scores };
 }
 
-test("scores under every review threshold approve", () => {
+test("scores under every review threshold allow", () => {
   const result = scoreDecision(rules, answered({ orders: 0.1, chat: 0.49 }));
 
-  expect(result.outcome).toBe("Approve");
-  expect(result.message).toBe("Approved: no rule fired.");
+  expect(result.outcome).toBe("Allow");
+  expect(result.message).toBe("Allowed: no rule fired.");
   expect(result.rules).toEqual([
-    { ruleId: "orders", controlId: "ctl", score: 0.1, outcome: "Approve" },
-    { ruleId: "chat", controlId: "ctl", score: 0.49, outcome: "Approve" },
+    { ruleId: "orders", controlId: "ctl", score: 0.1, outcome: "Allow" },
+    { ruleId: "chat", controlId: "ctl", score: 0.49, outcome: "Allow" },
   ]);
 });
 
@@ -42,7 +42,7 @@ test("between two rules with the same result, the higher score is named", () => 
   expect(result.message).toBe("Review: chat (score 0.70).");
 });
 
-test("a rule Clef gave no score for goes to Review, never Approve", () => {
+test("a rule Clef gave no score for goes to Review, never Allow", () => {
   const result = scoreDecision(rules, answered({ orders: 0.1 }));
 
   expect(result.outcome).toBe("Review");

@@ -5,12 +5,11 @@ import type { EngineRoute } from "./engine-routes.ts";
 import { startEngine } from "./start-engine.ts";
 import { createFakeClef } from "../decisions/clef/fake-clef.ts";
 import { createSqliteDecisionLog } from "../decisions/decision-log.ts";
-import { createSqliteRuleSetStore } from "../rule-sets/rule-set-store.ts";
 
 /** The API key the harness sends unless a test overrides the header. It belongs to `testOwnerEmail`. */
 export const testApiKey = "test-api-key";
 
-/** The caller behind `testApiKey`, recorded as who uploaded a rule set. */
+/** The caller behind `testApiKey`. */
 export const testOwnerEmail = "cio@example.com";
 
 /** A second configured key, for a second caller (`otherCallerEmail`). */
@@ -35,7 +34,7 @@ export type TestEngine = {
   stop: () => Promise<void>;
 };
 
-/** Starts the engine on a free port with in-memory SQLite, the real stores on it and the Clef fake. */
+/** Starts the engine on a free port with in-memory SQLite, the real decision log on it and the Clef fake. */
 export async function startTestEngine(options: TestEngineOptions = {}): Promise<TestEngine> {
   const { deps: depOverrides, routes, ...configOverrides } = options;
   const config: EngineConfig = {
@@ -51,7 +50,6 @@ export async function startTestEngine(options: TestEngineOptions = {}): Promise<
   const db = depOverrides?.db ?? new Database(":memory:");
   const deps: EngineDeps = {
     db,
-    ruleSets: depOverrides?.ruleSets ?? createSqliteRuleSetStore(db),
     decisionLog: depOverrides?.decisionLog ?? createSqliteDecisionLog(db),
     // A fake with no scores: every rule goes to Review unless the test sets scores.
     clef: depOverrides?.clef ?? createFakeClef().clef,

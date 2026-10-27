@@ -1,9 +1,9 @@
 import type { Outcome } from "../../src/decisions/decide.ts";
-import { actions, decide, ordersAndChatCatalog, ordersGemara, ruleSetFrom } from "./e2e-gemara.ts";
+import { actions, decide, ordersAndChatCatalog, ordersGemara, rulesFrom } from "./e2e-gemara.ts";
 import { e2eSkipReason, startE2eTarget } from "./e2e-target.ts";
 
-// `bun run smoke`: the whole demo loop once, printed as a table. Uploads the example Gemara as a rule
-// set, runs four agent actions through it by UUID, and exits 1 if any outcome is not the expected one.
+// `bun run smoke`: the whole demo loop once, printed as a table. Converts the example Gemara to Jev
+// rules, sends four agent actions with them to `/decide`, and exits 1 if any outcome is unexpected.
 // Starts its own engine unless E2E_ENGINE_URL (+ E2E_API_KEY) points at a running one. Needs CLEF_URL
 // (local Clef) or the Cloudflare settings; Bun reads them from .env too.
 
@@ -16,19 +16,19 @@ if (skipReason) {
 const target = startE2eTarget(process.env);
 const expected: [keyof typeof actions, Outcome][] = [
   ["submitOrders", "Block"],
-  ["viewChart", "Approve"],
+  ["viewChart", "Allow"],
   ["tradeTipInChat", "Block"],
-  ["smallTalkInChat", "Approve"],
+  ["smallTalkInChat", "Allow"],
 ];
 
 try {
   console.log(`Engine: ${target.engineUrl}`);
-  const ruleSetId = await ruleSetFrom(target, [ordersAndChatCatalog(), ordersGemara[1]], "smoke");
-  console.log(`Rule set: ${ruleSetId}\n`);
+  const rules = rulesFrom([ordersAndChatCatalog(), ordersGemara[1]]);
+  console.log(`Rules: ${rules.map((rule) => rule.id).join(", ")}\n`);
 
   const rows = [];
   for (const [name, want] of expected) {
-    const decision = await decide(target, ruleSetId, actions[name]);
+    const decision = await decide(target, rules, actions[name]);
     const scores = decision.rules.map(
       (r) => `${r.ruleId.split(".")[0]}=${r.score?.toFixed(2) ?? "none"}`,
     );

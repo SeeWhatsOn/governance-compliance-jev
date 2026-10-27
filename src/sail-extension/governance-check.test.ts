@@ -1,0 +1,230 @@
+import { expect, test } from "bun:test";
+import {
+  agent,
+  broadcast,
+  decision,
+  decisionEvents,
+  listener,
+  raiseIntent,
+  ruleSet,
+  setup,
+} from "./check-test-harness.ts";
+import type { ReviewDetails } from "./review-hook.ts";
+import { ENGINE_SETTINGS_KEY } from "./stored-settings.ts";
+
+// Allow, Block and Review at the seam Sail uses, with a fake engine and a fake Sail instance.
+
+test("Allow: the engine gets the rules and the activity, and the message goes on to Sail", async () => {
+  const { wrapped, forwarded, posted, engineCalls } = setup({});
+
+  await wrapped.receive(raiseIntent, agent);
+
+  expect(engineCalls).toEqual([
+    {
+      url: "http://engine.test/engines/desk-1/decide",
+      headers: expect.any(Headers),
+      body: {
+        rules: ruleSet("all", {}).file.rules,
+        activity: {
+          kind: "raiseIntent",
+          sourceAppId: "ai-portfolio-assistant",
+          intent: "demo.SubmitOrders",
+          targetAppId: "order-blotter",
+          context: raiseIntent.payload.context,
+          correlationId: "req-1",
+        },
+      },
+    },
+  ]);
+  expect(engineCalls[0]?.headers.get("authorization")).toBe("Bearer dev-key");
+  expect(forwarded).toEqual([raiseIntent]);
+  expect(posted).toEqual([]);
+});
+
+test("Block: Sail never sees it, the sender gets an FDC3 error, and the reason goes out as jev.decision", async () => {
+  const { wrapped, forwarded, posted, channelContexts } = setup({
+    engine: () => Response.json(decision("Block", 0.94, "Blocked by ar01 (score 0.94).")),
+  });
+
+  await wrapped.receive(raiseIntent, agent);
+
+  expect(forwarded).toEqual([]);
+  expect(posted[0]).toEqual({
+    to: agent,
+    message: {
+      type: "raiseIntentResponse",
+      meta: { responseUuid: "uuid-1", requestUuid: "req-1", timestamp: expect.any(Date) },
+      payload: { error: "IntentDeliveryFailed" },
+    },
+  });
+  const reason = {
+    type: "jev.decision",
+    outcome: "Block",
+    rule: "ar01",
+    score: 0.94,
+    message: "Blocked by ar01 (score 0.94).",
+    correlationId: "req-1",
+  };
+  // Only the app listening for jev.decision on the sender's channel hears it.
+  expect(decisionEvents(posted)).toEqual([
+    {
+      to: listener,
+      message: {
+        type: "broadcastEvent",
+        meta: { eventUuid: "uuid-1", timestamp: expect.any(Date) },
+        payload: { channelId: "fdc3.channel.1", context: reason },
+      },
+    },
+  ]);
+  expect(channelContexts).toEqual([{ channelId: "fdc3.channel.1", context: reason }]);
+});
+
+test("a blocked broadcast is refused with AccessDenied in a broadcastResponse", async () => {
+  const { wrapped, forwarded, posted } = setup({
+    engine: () => Response.json(decision("Block", 0.9, "Blocked by ar01 (score 0.90).")),
+  });
+
+  await wrapped.receive(broadcast, agent);
+
+  expect(forwarded).toEqual([]);
+  expect(posted[0]?.message).toMatchObject({
+    type: "broadcastResponse",
+    meta: { requestUuid: "req-2" },
+    payload: { error: "AccessDenied" },
+  });
+});
+
+const reviewDecision = () => Response.json(decision("Review", 0.6, "Review: ar01 (score 0.60)."));
+
+test("Review: the host's reviewer sees the rule and the action, and Allow sends it on", async () => {
+  const asked: ReviewDetails[] = [];
+  const { wrapped, forwarded, posted } = setup({
+    engine: reviewDecision,
+    requestReview: async (details) => {
+      asked.push(details);
+      return { outcome: "Allow" };
+    },
+  });
+
+  await wrapped.receive(raiseIntent, agent);
+
+  expect(asked).toEqual([
+    {
+      ruleId: "ar01",
+      score: 0.6,
+      message: "Review: ar01 (score 0.60).",
+      activity: expect.objectContaining({ kind: "raiseIntent", intent: "demo.SubmitOrders" }),
+    },
+  ]);
+  expect(forwarded).toEqual([raiseIntent]);
+  expect(posted).toEqual([]);
+});
+
+test("Review: the reviewer's Block refuses it, with their note in the reason", async () => {
+  const { wrapped, forwarded, posted } = setup({
+    engine: reviewDecision,
+    requestReview: async () => ({ outcome: "Block", note: "Not during market close." }),
+  });
+
+  await wrapped.receive(raiseIntent, agent);
+
+  expect(forwarded).toEqual([]);
+  expect(decisionEvents(posted)[0]?.message.payload).toMatchObject({
+    context: {
+      rule: "ar01",
+      message: "Review: ar01 (score 0.60). Blocked in review. Not during market close.",
+    },
+  });
+});
+
+test("Review without a host hook is Block", async () => {
+  const { wrapped, forwarded, posted } = setup({ engine: reviewDecision });
+
+  await wrapped.receive(raiseIntent, agent);
+
+  expect(forwarded).toEqual([]);
+  expect(posted[0]?.message.payload).toEqual({ error: "IntentDeliveryFailed" });
+  expect(decisionEvents(posted)[0]?.message.payload).toMatchObject({
+    context: { message: "Review: ar01 (score 0.60). Blocked: Sail has no review step." },
+  });
+});
+
+test("Review with no answer before the deadline is Block, review timed out", async () => {
+  const { wrapped, forwarded, posted } = setup({
+    engine: reviewDecision,
+    requestReview: () => new Promise(() => {}),
+    deadlineMs: 20,
+  });
+
+  await wrapped.receive(raiseIntent, agent);
+
+  expect(forwarded).toEqual([]);
+  expect(decisionEvents(posted)[0]?.message.payload).toMatchObject({
+    context: { message: "Review: ar01 (score 0.60). Blocked: review timed out." },
+  });
+});
+
+test("an engine that can't be reached is Review, so the reviewer decides", async () => {
+  const asked: ReviewDetails[] = [];
+  const { wrapped, forwarded } = setup({
+    engine: () => Promise.reject(new TypeError("fetch failed")),
+    requestReview: async (details) => {
+      asked.push(details);
+      return { outcome: "Allow" };
+    },
+  });
+
+  await wrapped.receive(raiseIntent, agent);
+
+  expect(asked[0]?.message).toBe("Engine unreachable: fetch failed.");
+  expect(forwarded).toEqual([raiseIntent]);
+});
+
+test("an engine error reply with no review hook is Block", async () => {
+  const { wrapped, forwarded, posted } = setup({
+    engine: () => Response.json({ error: "Bad decision request." }, { status: 400 }),
+  });
+
+  await wrapped.receive(broadcast, agent);
+
+  expect(forwarded).toEqual([]);
+  expect(decisionEvents(posted)[0]?.message.payload).toMatchObject({
+    context: {
+      rule: null,
+      score: null,
+      message: "Engine unreachable: HTTP 400. Blocked: Sail has no review step.",
+    },
+  });
+});
+
+test("an engine slower than the deadline is cut off, and with no time left to review, blocked", async () => {
+  let signal: AbortSignal | undefined;
+  const { wrapped, forwarded, posted } = setup({
+    // Like `fetch`, the fake gives up when the request is aborted.
+    engine: (init) =>
+      new Promise((_resolve, reject) => {
+        signal = init?.signal ?? undefined;
+        signal?.addEventListener("abort", () => reject(signal?.reason));
+      }),
+    requestReview: () => new Promise(() => {}),
+    deadlineMs: 20,
+  });
+
+  await wrapped.receive(raiseIntent, agent);
+
+  expect(signal?.aborted).toBe(true);
+  expect(forwarded).toEqual([]);
+  expect(decisionEvents(posted)[0]?.message.payload).toMatchObject({
+    context: { message: "Engine unreachable: no answer within 20 ms. Blocked: review timed out." },
+  });
+});
+
+test("missing engine settings are treated as an unreachable engine", async () => {
+  const { wrapped, forwarded, engineCalls, stored } = setup({});
+  delete stored[ENGINE_SETTINGS_KEY];
+
+  await wrapped.receive(raiseIntent, agent);
+
+  expect(engineCalls).toEqual([]);
+  expect(forwarded).toEqual([]);
+});

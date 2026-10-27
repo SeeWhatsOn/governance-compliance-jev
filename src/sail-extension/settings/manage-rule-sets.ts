@@ -2,13 +2,13 @@ import { rulesFileSchema, type RulesFile } from "../../rule-sets/rules-file.ts";
 import { rulesHash, shortRulesHash } from "../../rule-sets/rules-hash.ts";
 import { errorMessage } from "../error-message.ts";
 import type { SailExtensionStorage } from "../sail-contract.ts";
-import { readRuleSets, writeRuleSets } from "../stored-settings.ts";
+import { readRuleSets, writeRuleSets, type SettingsResult } from "../stored-settings.ts";
 
 // What the settings screen does to the stored rule sets. Each change reads storage fresh and
 // writes it straight back, so nothing lives in the screen and a remount shows the same sets.
 
 /** Outcome of a change: done, or the reasons it was refused, written for the user. */
-export type ChangeResult = { ok: true; id: string } | { ok: false; errors: string[] };
+export type ChangeResult = SettingsResult<{ id: string }>;
 
 /** Checks pasted text against the rules file schema and stores it as a new, switched-on rule set. */
 export async function addRuleSet(
@@ -76,9 +76,7 @@ export async function deleteRuleSet(
 // Another Sail window may have deleted it since this screen last read storage.
 const missing: ChangeResult = { ok: false, errors: ["That rule set has already been deleted."] };
 
-function parseRulesFile(
-  text: string,
-): { ok: true; file: RulesFile } | { ok: false; errors: string[] } {
+function parseRulesFile(text: string): SettingsResult<{ file: RulesFile }> {
   let json: unknown;
   try {
     json = JSON.parse(text);

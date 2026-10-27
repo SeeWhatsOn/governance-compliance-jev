@@ -6,6 +6,11 @@ import type { SailExtensionStorage } from "./sail-contract.ts";
 // Rule sets are an object keyed by id, not an array: sail-v2-web merges stored values, and a
 // shorter array saved over a longer one keeps the old items, so deleted rule sets would return.
 
+/** The result of checking or saving user input: done (with `T`'s fields), or why not, for the user. */
+export type SettingsResult<T extends object = object> =
+  | ({ ok: true } & T)
+  | { ok: false; errors: string[] };
+
 /** Storage key for the rule sets. */
 export const RULE_SETS_KEY = "ruleSets";
 
@@ -55,7 +60,7 @@ export async function readEngineSettings(
 export async function saveEngineSettings(
   storage: SailExtensionStorage,
   input: EngineSettings,
-): Promise<{ ok: true } | { ok: false; errors: string[] }> {
+): Promise<SettingsResult> {
   const settings = { engineId: input.engineId.trim(), apiKey: input.apiKey.trim() };
   const errors = [
     ...(settings.engineId === "" ? ["Engine ID is required."] : []),

@@ -142,7 +142,7 @@ flowchart LR
 | Deadline             | 8 s from arrival, engine call and review included. An app's `broadcast` gives up after 10 s (FDC3's default, which Sail keeps), so the reply must leave first.                                                                                  |
 | Block                | The app gets `AccessDenied` (broadcast) or `IntentDeliveryFailed` (raiseIntent). FDC3 error codes are a fixed list, so the reason goes out as a `jev.decision` context on the sender's user channel.                                            |
 
-`requestReview` comes from a modified Sail; stock Sail has none, so Review is Block there.
+`requestReview` comes from a modified Sail; stock Sail has none, so Review is Block there. It gets `{ ruleId, score, message, activity, deadline }`, where `deadline` is when the check stops waiting (epoch ms), so the host can close its dialog then. If the deadline has already passed (a slow engine), the reviewer isn't asked and the message is blocked.
 
 ### Testing
 

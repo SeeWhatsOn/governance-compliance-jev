@@ -114,10 +114,29 @@ test("Review: the host's reviewer sees the rule and the action, and Allow sends 
       score: 0.6,
       message: "Review: ar01 (score 0.60).",
       activity: expect.objectContaining({ kind: "raiseIntent", intent: "demo.SubmitOrders" }),
+      deadline: expect.any(Number),
     },
   ]);
   expect(forwarded).toEqual([raiseIntent]);
   expect(posted).toEqual([]);
+});
+
+test("Review: the reviewer is told when the check's deadline passes, so the host can close its dialog", async () => {
+  const asked: ReviewDetails[] = [];
+  const { wrapped } = setup({
+    engine: reviewDecision,
+    requestReview: async (details) => {
+      asked.push(details);
+      return { outcome: "Allow" };
+    },
+    deadlineMs: 5_000,
+  });
+  const before = Date.now();
+
+  await wrapped.receive(raiseIntent, agent);
+
+  expect(asked[0]?.deadline).toBeGreaterThanOrEqual(before + 5_000);
+  expect(asked[0]?.deadline).toBeLessThanOrEqual(Date.now() + 5_000);
 });
 
 test("Review: the reviewer's Block refuses it, with their note in the reason", async () => {
@@ -224,6 +243,7 @@ test.each([
 
 test("an engine slower than the deadline is cut off, and with no time left to review, blocked", async () => {
   let signal: AbortSignal | undefined;
+  let reviews = 0;
   const { wrapped, forwarded, posted } = setup({
     // Like `fetch`, the fake gives up when the request is aborted.
     engine: (init) =>
@@ -231,13 +251,18 @@ test("an engine slower than the deadline is cut off, and with no time left to re
         signal = init?.signal ?? undefined;
         signal?.addEventListener("abort", () => reject(signal?.reason));
       }),
-    requestReview: () => new Promise(() => {}),
+    requestReview: () => {
+      reviews += 1;
+      return new Promise(() => {});
+    },
     deadlineMs: 20,
   });
 
   await wrapped.receive(raiseIntent, agent);
 
   expect(signal?.aborted).toBe(true);
+  // The deadline has passed, so no reviewer is asked a question no answer can reach in time.
+  expect(reviews).toBe(0);
   expect(forwarded).toEqual([]);
   expect(decisionEvents(posted)[0]?.message.payload).toMatchObject({
     context: { message: "Engine unreachable: no answer within 20 ms. Blocked: review timed out." },

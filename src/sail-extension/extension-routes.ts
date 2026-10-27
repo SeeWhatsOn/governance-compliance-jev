@@ -3,7 +3,7 @@ import { join } from "node:path";
 /** The files Sail imports, by the name they're served under. */
 type Bundles = Record<string, string>;
 
-const entrypoints = [join(import.meta.dir, "index.ts"), join(import.meta.dir, "ui.ts")];
+const entrypoints = [join(import.meta.dir, "index.ts"), join(import.meta.dir, "ui.tsx")];
 
 // Public, because `import()` can't send an API key, and the files hold code, not rules.
 // Any origin may load them; browsers refuse cross-origin modules without CORS and a JS type.
@@ -23,6 +23,8 @@ async function buildBundles(): Promise<Bundles> {
     target: "browser",
     format: "esm",
     naming: "[name].[ext]",
+    // React picks its build from NODE_ENV, and Bun defaults it to development: about 4x larger.
+    define: { "process.env.NODE_ENV": JSON.stringify("production") },
   });
   const bundles: Bundles = {};
   for (const output of result.outputs) {

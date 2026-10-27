@@ -57,7 +57,7 @@ e2e("an action that is not an FDC3 activity is refused with what is wrong", asyn
   expect(((await res.json()) as { error: string }).error).toContain("intent");
 });
 
-e2e("an unknown decision id is 404", async () => {
+e2e("the engine keeps no decisions: there is no route to read one back", async () => {
   const res = await target.request("/decisions/dec-nope");
 
   expect(res.status).toBe(404);

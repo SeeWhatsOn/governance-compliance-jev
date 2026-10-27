@@ -15,7 +15,7 @@ export type RuleResult = {
   outcome: Outcome;
 };
 
-/** One decision, as `POST /decide` returns it and the decision log keeps it. */
+/** One decision, as `POST /decide` returns it and writes it to stdout. */
 export type Decision = {
   decisionId: string;
   engineId: string;
@@ -77,7 +77,7 @@ function messageFor(
   return `${label} ${worst.ruleId} (score ${worst.score.toFixed(2)}).`;
 }
 
-/** Asks Clef every rule's question about one activity, decides, and logs the decision. */
+/** Asks Clef every rule's question about one activity, decides, and writes the decision to stdout. */
 export async function decideActivity(
   { rules, rulesHash, activity }: DecideRequest,
   config: EngineConfig,
@@ -101,6 +101,8 @@ export async function decideActivity(
       : { model: deps.clef.model, status: answer.reason, detail: answer.detail },
     ...scoreDecision(rules, answer),
   };
-  deps.decisionLog.save(decision);
+  // The engine keeps nothing: one JSON line on stdout per decision is the record, for the host's log
+  // collector to keep.
+  console.log(JSON.stringify(decision));
   return decision;
 }

@@ -1,6 +1,6 @@
 # governance-compliance-jev
 
-A simple demo of AI agent governance. You describe governance in plain English, a skill turns it into Gemara, the Gemara is converted to Jev rules, and middleware sends each agent action with those rules to the engine to get **Allow**, **Review** or **Block**, plus which rule fired. The engine keeps no rules. No CEL.
+A simple demo of AI agent governance. You describe governance in plain English, a skill turns it into Gemara, the Gemara is converted to Jev rules, and middleware sends each agent action with those rules to the engine to get **Allow**, **Review** or **Block**, plus which rule fired. The engine is stateless: no rules, no database. No CEL.
 
 > **Names:** Clef is Cloudflare's decision model on Workers AI. It is based on the **Jev** model. A "Jev rule" here is one Clef question plus the score thresholds for Block and Review.
 
@@ -18,7 +18,7 @@ flowchart LR
     S3 -->|one Clef call| C[Clef scores 0-1<br/>per rule]
     C --> T[Thresholds per rule<br/>worst wins, in code]
     T --> O[Allow / Review / Block<br/>rule + score + rulesHash]
-    O --> L[(Decision log)]
+    O -->|one JSON line| L[stdout<br/>host logs]
     E[Engine] -->|GET /sail-extension/index.js, ui.js| SX[Sail extension<br/>loaded by FDC3 Sail]
 ```
 
@@ -46,11 +46,11 @@ Each `ControlCatalog` assessment requirement becomes one rule. A `Policy` assess
 | Guardrail                       | Why                                                                 |
 | ------------------------------- | ------------------------------------------------------------------- |
 | Rules travel with each check    | The engine is stateless; the middleware in Sail sends them          |
-| Each decision logs `rulesHash`  | sha256 of the rules as sent, so a decision always maps to its rules |
+| Each decision has `rulesHash`   | sha256 of the rules as sent, so a decision always maps to its rules |
 | Rules are checked on arrival    | Non-empty, unique ids, thresholds 0-1 with review ≤ block, else 400 |
 | Output names the rule and score | "Blocked by …ar01 (score 0.94)" beats a bare "Blocked"              |
 | Worst result wins, in code      | Block beats Review beats Allow, decided by code, not the model      |
-| One log line per decision       | Action, rules hash, scores: a basic audit trail                     |
+| One stdout line per decision    | The full decision as JSON: a basic audit trail, no database         |
 | Clef down means Review          | Fails safe                                                          |
 | Conversion is plain code        | The same Gemara always gives the same rules                         |
 
@@ -64,7 +64,7 @@ Each `ControlCatalog` assessment requirement becomes one rule. A `Policy` assess
 | Rule format            | Jev rules: Clef questions + thresholds (JSON)        |
 | Activity format        | [FDC3](https://fdc3.finos.org)                       |
 | Classifier             | Clef, based on Jev (Workers AI, behind an adapter)   |
-| Storage                | `bun:sqlite`, backed up with Litestream              |
+| Storage                | None: stateless, decisions logged to stdout          |
 
 ## Quick start
 
@@ -89,14 +89,13 @@ curl -X POST localhost:3000/engines/desk-1/decide \
 # → { "outcome": "Block", "message": "Blocked by apa-ctl-006-execute-prohibit.ar01 (score 0.94).", "rulesHash": "sha256:…", ... }
 ```
 
-Bad `rules` give a 400 that says what is wrong. `/decide` allows CORS, so a browser host can call it.
+The response is the whole decision; the engine keeps nothing and also writes it to stdout as one JSON line. Bad `rules` give a 400 that says what is wrong. `/decide` allows CORS, so a browser host can call it.
 
-| Route                                      | Does                           |
-| ------------------------------------------ | ------------------------------ |
-| `POST /engines/{id}/decide`                | Decide on one FDC3 action      |
-| `GET /engines/{id}/decisions/{decisionId}` | Read a logged decision         |
-| `GET /health`                              | Status, no key needed          |
-| `GET /sail-extension/index.js`, `ui.js`    | Sail extension bundles, no key |
+| Route                                   | Does                           |
+| --------------------------------------- | ------------------------------ |
+| `POST /engines/{id}/decide`             | Decide on one FDC3 action      |
+| `GET /health`                           | Status, no key needed          |
+| `GET /sail-extension/index.js`, `ui.js` | Sail extension bundles, no key |
 
 ### Run inside FDC3 Sail
 
@@ -143,10 +142,10 @@ E2E_ENGINE_URL=http://localhost:3000/engines/desk-1 E2E_API_KEY=dev-key bun run 
 | --------------------- | --------------------------------------------------------------------------------------------- |
 | `src/write-rules/`    | Step 1: Gemara skill, MCP tools (schema, check), CUE checks, examples                         |
 | `src/rule-sets/`      | Step 2: Gemara → Jev conversion, rule shape, rules hash, rules file and `convert_gemara` tool |
-| `src/decisions/`      | Step 3: decide route, scoring, decision log                                                   |
+| `src/decisions/`      | Step 3: decide route, scoring, one stdout line per decision                                   |
 | `src/decisions/clef/` | Clef adapter (Workers AI), fakes                                                              |
 | `src/engine/`         | Server, API-key auth, config, wiring                                                          |
 | `src/sail-extension/` | FDC3 Sail extension (core + settings UI), copied Sail contract, bundling routes               |
 | `schemas/`            | Vendored Gemara v1.6.0 CUE schemas; `rules-file.schema.json`, the rules file Sail takes       |
-| `docs/`               | Demo plan; spec and ADRs from the full compliance-engine                                      |
+| `docs/`               | Demo plan; spec and ADRs (0007: stateless engine, no database)                                |
 | `tests/e2e/`          | End-to-end run against the real Clef                                                          |

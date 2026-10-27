@@ -1,5 +1,5 @@
 import type { EngineConfig } from "./engine-config.ts";
-import type { EngineDeps } from "./engine-deps.ts";
+import type { DecideDeps } from "../decisions/decide.ts";
 import { startEngine } from "./start-engine.ts";
 import { createFakeClef } from "../decisions/clef/fake-clef.ts";
 
@@ -7,13 +7,13 @@ import { createFakeClef } from "../decisions/clef/fake-clef.ts";
 const testApiKey = "test-api-key";
 
 /** Overrides for the test engine: any config field or any dep. */
-export type TestEngineOptions = Partial<EngineConfig> & { deps?: Partial<EngineDeps> };
+export type TestEngineOptions = Partial<EngineConfig> & { deps?: Partial<DecideDeps> };
 
 /** A running in-process engine and an HTTP client for it. */
 export type TestEngine = {
   baseUrl: string;
   config: EngineConfig;
-  deps: EngineDeps;
+  deps: DecideDeps;
   /** Calls the engine over HTTP, sending the test API key by default. */
   request: (path: string, init?: RequestInit) => Promise<Response>;
   stop: () => Promise<void>;
@@ -28,7 +28,7 @@ export async function startTestEngine(options: TestEngineOptions = {}): Promise<
     ...configOverrides,
     port: 0,
   };
-  const deps: EngineDeps = {
+  const deps: DecideDeps = {
     // A fake with no scores: every rule goes to Review unless the test sets scores.
     clef: depOverrides?.clef ?? createFakeClef().clef,
     // Silent unless the test listens, so test output isn't full of decision lines.

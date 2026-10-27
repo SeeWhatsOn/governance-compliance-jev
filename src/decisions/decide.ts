@@ -1,8 +1,15 @@
-import type { EngineDeps } from "../engine/engine-deps.ts";
 import type { JevRule, Thresholds } from "../rules/rule-set.ts";
 import type { DecideRequest } from "./decide-request.ts";
-import { clefFailureText, type ClefAnswer, type ClefFailure } from "./clef/clef.ts";
+import { clefFailureText, type Clef, type ClefAnswer, type ClefFailure } from "./clef/clef.ts";
 import type { Outcome } from "./outcome.ts";
+
+/** Everything a decision talks to outside its own code. Tests swap these for fakes. */
+export type DecideDeps = {
+  /** Scores each rule's question for an action; the fake in tests, Workers AI in production. */
+  clef: Clef;
+  /** Writes one decision line; `console.log` (stdout) in production, silent in tests. */
+  log: (line: string) => void;
+};
 
 /** One rule's score and the outcome its thresholds gave; `score` is null when Clef gave none. */
 export type RuleResult = {
@@ -76,7 +83,7 @@ function messageFor(
 /** Asks Clef every rule's question about one activity, decides, and writes the decision to stdout. */
 export async function decideActivity(
   { rules, rulesHash, activity }: DecideRequest,
-  deps: EngineDeps,
+  deps: DecideDeps,
 ): Promise<Decision> {
   const decidedAt = new Date().toISOString();
   // Clef reads the action itself; the correlation id is the caller's bookkeeping, not part of it.

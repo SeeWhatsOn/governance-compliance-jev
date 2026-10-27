@@ -1,5 +1,4 @@
-import { depsFromEnv } from "./src/engine/deps-from-env.ts";
-import { openAccessWarning, readEngineConfig } from "./src/engine/engine-config.ts";
+import { depsFromEnv, openAccessWarning, readEngineConfig } from "./src/engine/engine-config.ts";
 import { startEngine } from "./src/engine/start-engine.ts";
 
 // Entry point: reads config from env and starts the engine HTTP server.

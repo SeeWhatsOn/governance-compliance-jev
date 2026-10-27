@@ -3,12 +3,12 @@ import { handleDecide } from "../decisions/decision-routes.ts";
 import { sailExtensionRoutes } from "../sail-extension/extension-routes.ts";
 import { hasApiKey } from "./api-key-auth.ts";
 import type { EngineConfig } from "./engine-config.ts";
-import type { EngineDeps } from "./engine-deps.ts";
+import type { DecideDeps } from "../decisions/decide.ts";
 
 /** Options for `startEngine`. */
 export type StartEngineOptions = {
   config: EngineConfig;
-  deps: EngineDeps;
+  deps: DecideDeps;
 };
 
 function unauthorised(): Response {

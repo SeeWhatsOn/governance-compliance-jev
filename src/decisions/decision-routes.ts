@@ -1,7 +1,6 @@
-import type { EngineDeps } from "../engine/engine-deps.ts";
 import { isJsonObject } from "../rules/json-object.ts";
 import { readDecideRequest } from "./decide-request.ts";
-import { decideActivity } from "./decide.ts";
+import { decideActivity, type DecideDeps } from "./decide.ts";
 
 function badRequest(error: string): Response {
   return Response.json({ error }, { status: 400 });
@@ -11,7 +10,7 @@ function badRequest(error: string): Response {
 // engine keeps no rules and no decisions.
 
 /** `POST /decide`: decides on an activity with the rules sent, or answers 400 saying what is wrong. */
-export async function handleDecide(req: Request, deps: EngineDeps): Promise<Response> {
+export async function handleDecide(req: Request, deps: DecideDeps): Promise<Response> {
   let body: unknown;
   try {
     body = JSON.parse(await req.text());

@@ -1,5 +1,5 @@
-import { depsFromEnv } from "../../src/engine/deps-from-env.ts";
-import type { EngineDeps } from "../../src/engine/engine-deps.ts";
+import { depsFromEnv } from "../../src/engine/engine-config.ts";
+import type { DecideDeps } from "../../src/decisions/decide.ts";
 import { startEngine } from "../../src/engine/start-engine.ts";
 
 // Where the e2e suite sends its calls. With E2E_ENGINE_URL set it is a deployed engine; otherwise it is
@@ -12,7 +12,7 @@ export type E2eTarget = {
   /** Calls a path under `engineUrl`, with the API key when there is one. */
   request: (path: string, init?: RequestInit) => Promise<Response>;
   /** The in-process engine's deps; null for a deployed engine. */
-  local: EngineDeps | null;
+  local: DecideDeps | null;
   stop: () => Promise<void>;
 };
 

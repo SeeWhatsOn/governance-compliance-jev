@@ -1,6 +1,8 @@
 import catalog from "../../src/write-rules/examples/gemara/min-ctl-006-control-catalog.json" with { type: "json" };
 import policy from "../../src/write-rules/examples/gemara/min-ctl-006-policy.json" with { type: "json" };
 import type { Decision } from "../../src/decisions/decide.ts";
+import { convertGemaraToRulesFile } from "../../src/rule-sets/convert-gemara-tool.ts";
+import type { RulesFile } from "../../src/rule-sets/rules-file.ts";
 import type { E2eTarget } from "./e2e-target.ts";
 
 // Demo Gemara and calls shared by the e2e suite and the smoke script.
@@ -32,6 +34,13 @@ export function ordersAndChatCatalog(): typeof catalog {
     ],
   });
   return both;
+}
+
+/** The demo Gemara (orders and chat rules) as the rules file `convert_gemara` hands back. */
+export function demoRulesFile(): RulesFile {
+  const result = convertGemaraToRulesFile("Portfolio assistant", [ordersAndChatCatalog(), policy]);
+  if (!result.ok) throw new Error(result.error);
+  return result.rulesFile;
 }
 
 /** A catalog holding only the chat control, for a second, separate rule set. */

@@ -75,9 +75,9 @@ ENGINE_ID=desk-1 ENGINE_API_KEYS=me@example.com:dev-key bun start
 
 Clef needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, or `CLEF_URL` for the same model served locally (e.g. `http://localhost:11434/v1/systemone` on Ollama). Without either, every decision is Review.
 
-**Step 1.** Open Claude Code in this repo. The `gemara` skill and the Gemara MCP server (`.mcp.json`) load on their own. Describe your governance, answer the questions, and ask it to send the result to the engine. It returns a rule set UUID.
+**Step 1.** Open Claude Code in this repo. The `gemara` skill and the Gemara MCP server (`.mcp.json`) load on their own. Describe your governance and answer the questions. Its `convert_gemara` tool returns a rules file ([schema](schemas/rules-file.schema.json)) to paste into the Sail extension's settings screen.
 
-**Step 2 by hand** (instead of the skill sending it):
+**Step 2 by hand**:
 
 ```bash
 curl -X POST localhost:3000/engines/desk-1/rule-sets \
@@ -125,13 +125,13 @@ E2E_ENGINE_URL=http://localhost:3000/engines/desk-1 E2E_API_KEY=dev-key bun run 
 
 ## Folder map
 
-| Folder                | What it holds                                                                        |
-| --------------------- | ------------------------------------------------------------------------------------ |
-| `src/write-rules/`    | Step 1: Gemara skill, MCP tools (schema, check), CUE checks, examples                |
-| `src/rule-sets/`      | Step 2: Gemara → Jev conversion, rule set store, upload routes, `submit_gemara` tool |
-| `src/decisions/`      | Step 3: decide route, scoring, decision log                                          |
-| `src/decisions/clef/` | Clef adapter (Workers AI), fakes                                                     |
-| `src/engine/`         | Server, API-key auth, config, wiring                                                 |
-| `schemas/`            | Vendored Gemara v1.6.0 CUE schemas                                                   |
-| `docs/`               | Demo plan; spec and ADRs from the full compliance-engine                             |
-| `tests/e2e/`          | End-to-end run against the real Clef                                                 |
+| Folder                | What it holds                                                                                        |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `src/write-rules/`    | Step 1: Gemara skill, MCP tools (schema, check), CUE checks, examples                                |
+| `src/rule-sets/`      | Step 2: Gemara → Jev conversion, rules file and `convert_gemara` tool, rule set store, upload routes |
+| `src/decisions/`      | Step 3: decide route, scoring, decision log                                                          |
+| `src/decisions/clef/` | Clef adapter (Workers AI), fakes                                                                     |
+| `src/engine/`         | Server, API-key auth, config, wiring                                                                 |
+| `schemas/`            | Vendored Gemara v1.6.0 CUE schemas; `rules-file.schema.json`, the rules file Sail takes              |
+| `docs/`               | Demo plan; spec and ADRs from the full compliance-engine                                             |
+| `tests/e2e/`          | End-to-end run against the real Clef                                                                 |

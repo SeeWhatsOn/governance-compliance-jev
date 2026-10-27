@@ -7,7 +7,7 @@ import { readGemaraSchema } from "./gemara-schema";
 /**
  * Build the write-rules MCP server with `gemara_schema` and `check_gemara`, the two tools the Gemara
  * skill uses to write any Gemara document. Kept apart from the transport so tests run it in-process.
- * `start-mcp-server.ts` adds `submit_gemara`, so this module doesn't depend on the engine.
+ * `start-mcp-server.ts` adds `convert_gemara`, so this module doesn't depend on the Jev conversion.
  */
 export function createGemaraMcpServer(): McpServer {
   const server = new McpServer({ name: "governance-compliance-jev-gemara", version: "0.2.0" });

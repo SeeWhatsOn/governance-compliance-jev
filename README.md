@@ -63,6 +63,28 @@ ENGINE_API_KEY=dev-key                         # optional; without it /decide is
 
 Then `bun start`. The engine listens on `http://localhost:3000` (`PORT` changes it), and Sail loads the extension from `http://localhost:3000/sail-extension/index.js`. If Ollama can't be reached, every decision is Review, so the check fails safe.
 
+#### Keep Clef loaded
+
+Ollama unloads a model after 5 idle minutes. The next call then spends about 3–4 s loading it, which is longer than the default 2 s `CLEF_TIMEOUT_MS`, so that decision comes back as **Review: Clef timed out** with score 0.
+
+Set Ollama's default keep-alive to "never unload" (Ollama's documented way for the Mac app), then quit and reopen Ollama:
+
+```bash
+launchctl setenv OLLAMA_KEEP_ALIVE -1   # lasts until the Mac reboots
+```
+
+A one-off `keep_alive: -1` request doesn't help: the engine's calls don't send `keep_alive`, so each one resets the timer to Ollama's default.
+
+After a restart the first call still loads the model, so warm Clef up before a demo:
+
+```bash
+curl -s localhost:11434/v1/systemone -H 'content-type: application/json' \
+  -d '{"model":"clef-flash","state":{},"questions":{"q":{"type":"noul","instructions":"warm up"}}}'
+curl -s localhost:11434/api/ps | grep -o '"expires_at":"[^"]*"'   # a date far in the future
+```
+
+Ollama's usual preload, `/api/generate`, doesn't work here: clef-flash answers "does not support generate".
+
 | Setting           | Needed | Does                                                                        |
 | ----------------- | ------ | --------------------------------------------------------------------------- |
 | `ENGINE_API_KEY`  | no     | One bearer key `/decide` needs; enter it in Sail settings. Unset means open |

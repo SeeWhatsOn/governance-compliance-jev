@@ -1,7 +1,7 @@
 import { z } from "zod";
-import type { ActivityRequest } from "../decisions/decide-request.ts";
-import type { JevRule } from "../rule-sets/rule-set.ts";
-import type { EngineSettings } from "./stored-settings.ts";
+import type { ActivityRequest } from "../../decisions/decide-request.ts";
+import type { JevRule } from "../../rule-sets/rule-set.ts";
+import type { EngineSettings } from "../stored-settings.ts";
 
 // The check's one call to the engine, `POST /engines/{id}/decide`. Anything short of a readable
 // decision counts as "engine unreachable", which the check treats as Review.

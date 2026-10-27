@@ -166,14 +166,16 @@ E2E_ENGINE_URL=http://localhost:3000/engines/desk-1 E2E_API_KEY=dev-key bun run 
 
 ## Folder map
 
-| Folder                | What it holds                                                                                        |
-| --------------------- | ---------------------------------------------------------------------------------------------------- |
-| `src/write-rules/`    | Step 1: Gemara skill, MCP tools (schema, check), CUE checks, examples                                |
-| `src/rule-sets/`      | Step 2: Gemara → Jev conversion, rule shape, rules hash, rules file and `convert_gemara` tool        |
-| `src/decisions/`      | Step 3: decide route, scoring, one stdout line per decision                                          |
-| `src/decisions/clef/` | Clef adapter (Workers AI), fakes                                                                     |
-| `src/engine/`         | Server, API-key auth, config, wiring                                                                 |
-| `src/sail-extension/` | FDC3 Sail extension: the governance check (core), settings UI, copied Sail contract, bundling routes |
-| `schemas/`            | Vendored Gemara v1.6.0 CUE schemas; `rules-file.schema.json`, the rules file Sail takes              |
-| `docs/`               | Demo plan; spec and ADRs (0007: stateless engine, no database)                                       |
-| `tests/e2e/`          | End-to-end run against the real Clef                                                                 |
+| Folder                         | What it holds                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `src/write-rules/`             | Step 1: Gemara skill, MCP tools (schema, check), CUE checks, examples                                  |
+| `src/rule-sets/`               | Step 2: Gemara → Jev conversion, rule shape, rules hash, rules file and `convert_gemara` tool          |
+| `src/decisions/`               | Step 3: decide route, scoring, one stdout line per decision                                            |
+| `src/decisions/clef/`          | Clef adapter (Workers AI), fakes                                                                       |
+| `src/engine/`                  | Server, API-key auth, config, wiring                                                                   |
+| `src/sail-extension/`          | FDC3 Sail extension: core and settings entries, copied Sail contract, stored settings, bundling routes |
+| `src/sail-extension/check/`    | The governance check behind `wrapServer`: watched messages, engine call, review, block reply           |
+| `src/sail-extension/settings/` | The settings screen: React components and rule set changes                                             |
+| `schemas/`                     | Vendored Gemara v1.6.0 CUE schemas; `rules-file.schema.json`, the rules file Sail takes                |
+| `docs/`                        | Demo plan; spec and ADRs (0007: stateless engine, no database)                                         |
+| `tests/e2e/`                   | End-to-end run against the real Clef                                                                   |

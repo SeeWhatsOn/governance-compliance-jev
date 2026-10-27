@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { agent, broadcast, raiseIntent, ruleSet, setup } from "./check-test-harness.ts";
-import { RULE_SETS_KEY } from "./stored-settings.ts";
+import { RULE_SETS_KEY } from "../stored-settings.ts";
 
 // Which messages the check looks at, and which rules it sends for them.
 

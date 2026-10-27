@@ -9,14 +9,14 @@ import {
 } from "./manage-rule-sets.ts";
 import { ruleIdClashes } from "./rule-id-clashes.ts";
 import { RuleSetCard } from "./RuleSetCard.tsx";
-import type { SailExtensionConfigProps, SailExtensionStorage } from "./sail-contract.ts";
+import type { SailExtensionConfigProps, SailExtensionStorage } from "../sail-contract.ts";
 import {
   readEngineSettings,
   readRuleSets,
   saveEngineSettings,
   type EngineSettings,
   type StoredRuleSets,
-} from "./stored-settings.ts";
+} from "../stored-settings.ts";
 
 type Settings = { sets: StoredRuleSets; engine: EngineSettings | null };
 

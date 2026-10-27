@@ -1,4 +1,4 @@
-import type { FDC3ServerInstance, InstanceID } from "./sail-contract.ts";
+import type { FDC3ServerInstance, InstanceID } from "../sail-contract.ts";
 import type { WatchedActivity } from "./watched-activity.ts";
 
 /** The context the check broadcasts when it blocks a message, so apps can show why. */

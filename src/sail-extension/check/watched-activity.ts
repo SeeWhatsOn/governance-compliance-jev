@@ -1,5 +1,5 @@
-import type { ActivityRequest } from "../decisions/decide-request.ts";
-import type { ReceivableMessage } from "./sail-contract.ts";
+import type { ActivityRequest } from "../../decisions/decide-request.ts";
+import type { ReceivableMessage } from "../sail-contract.ts";
 
 // Turns the DACP messages the check watches into the engine's activity shape. Field names come
 // from FDC3 BrowserTypes; the same fields exist in FDC3 2.2 and 3.0. Every other message type

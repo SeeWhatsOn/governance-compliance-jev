@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ChangeResult } from "./manage-rule-sets.ts";
-import type { StoredRuleSet } from "./stored-settings.ts";
+import type { StoredRuleSet } from "../stored-settings.ts";
 import { ErrorList } from "./ErrorList.tsx";
 
 type RuleSetCardProps = {

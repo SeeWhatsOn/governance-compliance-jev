@@ -2,8 +2,8 @@ import { activeRules } from "./active-rules.ts";
 import { blockMessage } from "./block-reply.ts";
 import { askEngine, type FetchLike } from "./engine-client.ts";
 import { settleVerdict, type Expiry, type GovernanceContext } from "./review-hook.ts";
-import { applyExtensions, type FDC3ServerInstance } from "./sail-contract.ts";
-import { readEngineSettings, readRuleSets } from "./stored-settings.ts";
+import { applyExtensions, type FDC3ServerInstance } from "../sail-contract.ts";
+import { readEngineSettings, readRuleSets } from "../stored-settings.ts";
 import { watchedActivity } from "./watched-activity.ts";
 
 // The check behind `wrapServer`: each watched message waits for the engine (and a reviewer, on

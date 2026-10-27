@@ -5,8 +5,8 @@ import type {
   FDC3ServerInstance,
   ReceivableMessage,
   SailExtensionStorage,
-} from "./sail-contract.ts";
-import { ENGINE_SETTINGS_KEY, RULE_SETS_KEY, type StoredRuleSet } from "./stored-settings.ts";
+} from "../sail-contract.ts";
+import { ENGINE_SETTINGS_KEY, RULE_SETS_KEY, type StoredRuleSet } from "../stored-settings.ts";
 
 // Test-only: a fake Sail instance and a fake engine behind `fetch`, to drive the check through
 // the seam Sail uses, `wrapServer(instance, ctx).receive(message, from)`.

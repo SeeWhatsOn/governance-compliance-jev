@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { RulesFile } from "../rule-sets/rules-file.ts";
-import type { SailExtensionStorage } from "./sail-contract.ts";
+import type { RulesFile } from "../../rule-sets/rules-file.ts";
+import type { SailExtensionStorage } from "../sail-contract.ts";
 import {
   addRuleSet,
   deleteRuleSet,
@@ -8,7 +8,7 @@ import {
   setRuleSetEnabled,
   type ChangeResult,
 } from "./manage-rule-sets.ts";
-import { readRuleSets } from "./stored-settings.ts";
+import { readRuleSets } from "../stored-settings.ts";
 
 // Stands in for Sail's host storage. A fresh storage over the same values is a remount.
 function memoryStorage(values: Record<string, unknown> = {}): SailExtensionStorage {

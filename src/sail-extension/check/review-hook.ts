@@ -1,6 +1,6 @@
 import type { BlockReason } from "./block-reply.ts";
 import type { EngineVerdict } from "./engine-client.ts";
-import type { SailExtensionContext } from "./sail-contract.ts";
+import type { SailExtensionContext } from "../sail-contract.ts";
 
 // The Review hook a modified Sail adds to the extension context. Stock Sail has none, so it is
 // optional here, and a missing hook turns Review into Block.

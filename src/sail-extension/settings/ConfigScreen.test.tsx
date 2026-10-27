@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { renderToReadableStream } from "react-dom/server";
-import type { RulesFile } from "../rule-sets/rules-file.ts";
+import type { RulesFile } from "../../rule-sets/rules-file.ts";
 import { ConfigScreen } from "./ConfigScreen.tsx";
-import type { SailExtensionStorage } from "./sail-contract.ts";
-import { ENGINE_SETTINGS_KEY, RULE_SETS_KEY, type StoredRuleSet } from "./stored-settings.ts";
+import type { SailExtensionStorage } from "../sail-contract.ts";
+import { ENGINE_SETTINGS_KEY, RULE_SETS_KEY, type StoredRuleSet } from "../stored-settings.ts";
 
 function memoryStorage(values: Record<string, unknown>): SailExtensionStorage {
   return {

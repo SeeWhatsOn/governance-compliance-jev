@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import type { RulesFile } from "../rule-sets/rules-file.ts";
+import type { RulesFile } from "../../rule-sets/rules-file.ts";
 import { ruleIdClashes } from "./rule-id-clashes.ts";
-import type { StoredRuleSet } from "./stored-settings.ts";
+import type { StoredRuleSet } from "../stored-settings.ts";
 
 function ruleSet(id: string, name: string, ruleIds: string[], enabled = true): StoredRuleSet {
   const file: RulesFile = {

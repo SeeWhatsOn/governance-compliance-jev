@@ -1,7 +1,7 @@
 // The extension core Sail imports from `/sail-extension/index.js`, in Node and in the browser.
 // Isomorphic: plain JS and `fetch` only, no React, DOM or Node APIs.
 import { extensionId, extensionTitle } from "./extension-id.ts";
-import { wrapWithGovernanceCheck } from "./governance-check.ts";
+import { wrapWithGovernanceCheck } from "./check/governance-check.ts";
 import { SAIL_CONFIG_UI, type SailExtension } from "./sail-contract.ts";
 
 // This file is served at `{engine}/sail-extension/index.js`, so the engine's root is one level up.

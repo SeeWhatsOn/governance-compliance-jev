@@ -1,4 +1,4 @@
-import type { StoredRuleSets } from "./stored-settings.ts";
+import type { StoredRuleSets } from "../stored-settings.ts";
 
 // A decision names the rule that fired by its id, so two switched-on sets using the same id
 // would make a Block or Review reason ambiguous. The screen warns; it doesn't refuse.

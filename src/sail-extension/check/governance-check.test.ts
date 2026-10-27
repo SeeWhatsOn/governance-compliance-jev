@@ -10,7 +10,7 @@ import {
   setup,
 } from "./check-test-harness.ts";
 import type { ReviewDetails } from "./review-hook.ts";
-import { ENGINE_SETTINGS_KEY } from "./stored-settings.ts";
+import { ENGINE_SETTINGS_KEY } from "../stored-settings.ts";
 
 // Allow, Block and Review at the seam Sail uses, with a fake engine and a fake Sail instance.
 

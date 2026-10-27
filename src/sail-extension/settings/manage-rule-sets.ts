@@ -1,6 +1,6 @@
-import { rulesFileSchema, type RulesFile } from "../rule-sets/rules-file.ts";
-import type { SailExtensionStorage } from "./sail-contract.ts";
-import { readRuleSets, writeRuleSets } from "./stored-settings.ts";
+import { rulesFileSchema, type RulesFile } from "../../rule-sets/rules-file.ts";
+import type { SailExtensionStorage } from "../sail-contract.ts";
+import { readRuleSets, writeRuleSets } from "../stored-settings.ts";
 
 // What the settings screen does to the stored rule sets. Each change reads storage fresh and
 // writes it straight back, so nothing lives in the screen and a remount shows the same sets.

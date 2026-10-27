@@ -1,5 +1,5 @@
 import { rulesFileSchema, type RulesFile } from "../../rule-sets/rules-file.ts";
-import { rulesHash } from "../../rule-sets/rules-hash.ts";
+import { rulesHash, shortRulesHash } from "../../rule-sets/rules-hash.ts";
 import type { SailExtensionStorage } from "../sail-contract.ts";
 import { readRuleSets, writeRuleSets } from "../stored-settings.ts";
 
@@ -109,6 +109,6 @@ function ruleSetId(file: RulesFile): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-  const shortHash = file.rulesHash.slice("sha256:".length, "sha256:".length + 8);
+  const shortHash = shortRulesHash(file.rulesHash, 8);
   return slug === "" ? shortHash : `${slug}-${shortHash}`;
 }

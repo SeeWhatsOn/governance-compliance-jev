@@ -49,9 +49,30 @@ bun test
 bun start   # optional: CLEF_URL=http://localhost:11434/v1/systemone bun start
 ```
 
-Clef needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, or `CLEF_URL` for the same model served locally (e.g. `http://localhost:11434/v1/systemone` on Ollama). Without either, every decision is Review. With no `ENGINE_API_KEY`, `/decide` is open to anyone who can reach it, and the engine says so at start-up.
+| Setting                                         | Needed             | Does                                                                                                                                       |
+| ----------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | yes, or `CLEF_URL` | Clef on Workers AI. Without these or `CLEF_URL`, every decision is Review                                                                  |
+| `CLEF_URL`                                      | local              | The same Clef model served locally, e.g. `http://localhost:11434/v1/systemone` on Ollama ([setup](#run-locally-with-ollama))               |
+| `ENGINE_API_KEY`                                | no                 | One bearer key `/decide` needs; enter it in Sail settings. Unset means open to anyone who can reach it, and the engine says so at start-up |
+| `CLEF_TIMEOUT_MS`                               | no                 | How long one Clef call may take                                                                                                            |
+| `PORT`                                          | no                 | Defaults to 3000                                                                                                                           |
 
-### Run locally with Ollama
+## Folder map
+
+| Folder                         | What it holds                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `src/write-rules/`             | Step 1: Gemara skill, MCP tools (schema, check, `convert_gemara`), CUE checks, examples                |
+| `src/rules/`                   | Step 2: Gemara → Jev conversion, rule shape, rules hash, rules file                                    |
+| `src/decisions/`               | Step 3: decide route, scoring, one stdout line per decision                                            |
+| `src/decisions/clef/`          | Clef adapter (Workers AI), fakes                                                                       |
+| `src/engine/`                  | Server, API-key auth, config, wiring                                                                   |
+| `src/sail-extension/`          | FDC3 Sail extension: core and settings entries, copied Sail contract, stored settings, bundling routes |
+| `src/sail-extension/check/`    | The governance check behind `wrapServer`: watched messages, engine call, review, block reply           |
+| `src/sail-extension/settings/` | The settings screen: React components and rule set changes                                             |
+| `schemas/`                     | Vendored Gemara v1.6.0 CUE schemas; `rules-file.schema.json`, the rules file Sail takes                |
+| `tests/e2e/`                   | End-to-end run against the real Clef                                                                   |
+
+## Run locally with Ollama
 
 With Clef served by Ollama at `http://localhost:11434/v1/systemone`, put this in `.env` (Bun loads it on its own):
 
@@ -63,7 +84,7 @@ ENGINE_API_KEY=dev-key                         # optional; without it /decide is
 
 Then `bun start`. The engine listens on `http://localhost:3000` (`PORT` changes it), and Sail loads the extension from `http://localhost:3000/sail-extension/index.js`. If Ollama can't be reached, every decision is Review, so the check fails safe.
 
-#### Keep Clef loaded
+### Keep Clef loaded
 
 Ollama unloads a model after 5 idle minutes. The next call then spends about 3–4 s loading it, which is longer than the default 2 s `CLEF_TIMEOUT_MS`, so that decision comes back as **Review: Clef timed out** with score 0.
 
@@ -85,12 +106,7 @@ curl -s localhost:11434/api/ps | grep -o '"expires_at":"[^"]*"'   # a date far i
 
 Ollama's usual preload, `/api/generate`, doesn't work here: clef-flash answers "does not support generate".
 
-| Setting           | Needed | Does                                                                        |
-| ----------------- | ------ | --------------------------------------------------------------------------- |
-| `ENGINE_API_KEY`  | no     | One bearer key `/decide` needs; enter it in Sail settings. Unset means open |
-| `CLEF_URL`        | local  | Local Clef, e.g. on Ollama                                                  |
-| `CLEF_TIMEOUT_MS` | no     | How long one Clef call may take                                             |
-| `PORT`            | no     | Defaults to 3000                                                            |
+## Use it
 
 **Step 1.** Open Claude Code in this repo. The `gemara` skill and the Gemara MCP server (`.mcp.json`) load on their own. Describe your governance and answer the questions. Its `convert_gemara` tool returns a rules file ([schema](schemas/rules-file.schema.json)) to paste into the Sail extension's settings screen.
 
@@ -113,7 +129,7 @@ The response is the whole decision; the engine keeps nothing and also writes it 
 | `GET /health`                           | Status, version and Clef model, no key needed |
 | `GET /sail-extension/index.js`, `ui.js` | Sail extension bundles, no key                |
 
-### Run inside FDC3 Sail
+## Run inside FDC3 Sail
 
 The engine bundles and serves a [Sail extension](https://github.com/finos/FDC3-Sail/pull/396) at startup. The files are public (CORS `*`, `text/javascript`) because `import()` can't send an API key; they hold code, not rules.
 
@@ -138,7 +154,7 @@ Until #11 lands in the Sail fork, the list is hard-coded: add the URL to `packag
 
 Start the engine before Sail: v2-web loads extensions once, when its server starts. Paste rules files and set the API key (if the engine has one) in the extension's settings screen; the check below uses them.
 
-#### The check
+### The check
 
 The core's `wrapServer` holds each `raiseIntentRequest` and `broadcastRequest` until the engine answers. It calls `/decide` on the engine it was loaded from, with the API key from the settings when one is saved.
 
@@ -159,14 +175,20 @@ flowchart LR
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Watch matching       | Per rule set, each non-empty watch list must contain the message's app id, intent or context type. An empty list means "any", so a set with three empty lists checks every watched message. A set that lists intents never matches a broadcast. |
 | Which rules are sent | Every enabled set that matches, joined. Settings are re-read from storage on every message.                                                                                                                                                     |
-| Rule ids             | Each rule goes to the engine as `<set id>/<rule id>`, so two sets may share a rule id and every decision and `jev.decision` names the set. Within one rules file, ids must be unique.                                                           |
+| Rule ids             | Each rule goes to the engine as [`<set id>/<rule id>`](#set-qualified-rule-ids). Within one rules file, ids must be unique.                                                                                                                     |
 | Engine down          | No reply or an error reply counts as Review. A rejected key says "API key rejected".                                                                                                                                                            |
 | Deadline             | 8 s from arrival, engine call and review included. An app's `broadcast` gives up after 10 s (FDC3's default, which Sail keeps), so the reply must leave first.                                                                                  |
 | Block                | The app gets `AccessDenied` (broadcast) or `IntentDeliveryFailed` (raiseIntent). FDC3 error codes are a fixed list, so the reason goes out as a `jev.decision` context on the sender's user channel.                                            |
 
 `requestReview` comes from a modified Sail; stock Sail has none, so Review is Block there. It gets `{ ruleId, score, message, activity, deadline }`; `ruleId` and `score` are left out when no rule scored (engine unreachable, rules refused, key rejected), and `deadline` is when the check stops waiting (epoch ms), so the host can close its dialog then. If the deadline has already passed (a slow engine), the reviewer isn't asked and the message is blocked.
 
-### Testing
+#### Set-qualified rule ids
+
+In Sail, each rule goes to the engine as `<set id>/<rule id>` (for example `portfolio-assistant-1a2b3c4d/apa-ctl-006-execute-prohibit.ar01`), so two rule sets may share a rule id without clashing, and every decision and `jev.decision` names the set.
+
+The `rulesHash` the engine returns and logs is the hash of the rules it was actually sent: every matching set merged, with set-qualified ids. So it won't equal the `rulesHash` of any single rules file. To see which set fired, read the rule id: the part before the `/` is the set.
+
+## Testing
 
 | Command            | What it does                                                                             | Needs                             |
 | ------------------ | ---------------------------------------------------------------------------------------- | --------------------------------- |
@@ -187,21 +209,6 @@ Against an engine you already started with `bun start`:
 E2E_ENGINE_URL=http://localhost:3000 E2E_API_KEY=dev-key bun run smoke   # E2E_API_KEY only if the engine has one
 ```
 
-## Folder map
-
-| Folder                         | What it holds                                                                                          |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `src/write-rules/`             | Step 1: Gemara skill, MCP tools (schema, check, `convert_gemara`), CUE checks, examples                |
-| `src/rules/`                   | Step 2: Gemara → Jev conversion, rule shape, rules hash, rules file                                    |
-| `src/decisions/`               | Step 3: decide route, scoring, one stdout line per decision                                            |
-| `src/decisions/clef/`          | Clef adapter (Workers AI), fakes                                                                       |
-| `src/engine/`                  | Server, API-key auth, config, wiring                                                                   |
-| `src/sail-extension/`          | FDC3 Sail extension: core and settings entries, copied Sail contract, stored settings, bundling routes |
-| `src/sail-extension/check/`    | The governance check behind `wrapServer`: watched messages, engine call, review, block reply           |
-| `src/sail-extension/settings/` | The settings screen: React components and rule set changes                                             |
-| `schemas/`                     | Vendored Gemara v1.6.0 CUE schemas; `rules-file.schema.json`, the rules file Sail takes                |
-| `tests/e2e/`                   | End-to-end run against the real Clef                                                                   |
-
 ## Design decisions
 
 | Decision                                                                             | Why                                                                                                                                                                         |
@@ -213,7 +220,12 @@ E2E_ENGINE_URL=http://localhost:3000 E2E_API_KEY=dev-key bun run smoke   # E2E_A
 | Gemara pinned to v1.6.0                                                              | CUE accepts any `gemara-version` string, so the check rejects anything else                                                                                                 |
 | Sensitive activities are Gemara capabilities (`id` = FDC3 intent)                    | Gemara has no sensitive-activity schema; capabilities keep plain Gemara tools working                                                                                       |
 | Clef down, slow or garbled means Review                                              | Fails safe: never Allow without a score                                                                                                                                     |
-| Rule ids sent as `<set id>/<rule id>`                                                | Two rule sets may share a rule id, and every decision names its set                                                                                                         |
+| Each decision has `rulesHash`, the sha256 of the rules as sent                       | A decision always maps to its rules                                                                                                                                         |
+| Rules are checked on arrival                                                         | Non-empty, unique ids, thresholds 0-1 with review ≤ block, else 400                                                                                                         |
+| Output names the rule and score                                                      | "Blocked by …ar01 (score 0.94)" beats a bare "Blocked"                                                                                                                      |
+| Worst result wins, in code                                                           | Block beats Review beats Allow, decided by code, not the model                                                                                                              |
+| Conversion from Gemara is plain code                                                 | The same Gemara always gives the same rules                                                                                                                                 |
+| Rule ids sent as `<set id>/<rule id>`                                                | Two rule sets may share a rule id, and every decision names its set ([how](#set-qualified-rule-ids))                                                                        |
 | An empty watch list means "any"                                                      | A set with no lists checks every watched message instead of none                                                                                                            |
 | Rule sets stored as an object keyed by id, not an array                              | sail-v2-web merges stored values, so a shorter array would bring deleted sets back                                                                                          |
 | Sail extension bundles are public with CORS `*`                                      | `import()` can't send an API key; the bundles hold code, not rules                                                                                                          |
@@ -230,23 +242,6 @@ Each `ControlCatalog` assessment requirement becomes one rule. A `Policy` assess
   "thresholds": { "block": 0.8, "review": 0.5 }
 }
 ```
-
-In Sail, each rule goes to the engine as `<set id>/<rule id>` (for example `portfolio-assistant-1a2b3c4d/apa-ctl-006-execute-prohibit.ar01`), so rule sets never clash and every decision and `jev.decision` names the set.
-
-The `rulesHash` the engine returns and logs is the hash of the rules it was actually sent: every matching set merged, with set-qualified ids. So it won't equal the `rulesHash` of any single rules file. To see which set fired, read the rule id: the part before the `/` is the set.
-
-## Demo guardrails
-
-| Guardrail                       | Why                                                                 |
-| ------------------------------- | ------------------------------------------------------------------- |
-| Rules travel with each check    | The engine is stateless; the middleware in Sail sends them          |
-| Each decision has `rulesHash`   | sha256 of the rules as sent, so a decision always maps to its rules |
-| Rules are checked on arrival    | Non-empty, unique ids, thresholds 0-1 with review ≤ block, else 400 |
-| Output names the rule and score | "Blocked by …ar01 (score 0.94)" beats a bare "Blocked"              |
-| Worst result wins, in code      | Block beats Review beats Allow, decided by code, not the model      |
-| One stdout line per decision    | The full decision as JSON: a basic audit trail, no database         |
-| Clef down means Review          | Fails safe                                                          |
-| Conversion is plain code        | The same Gemara always gives the same rules                         |
 
 ## Known limits
 

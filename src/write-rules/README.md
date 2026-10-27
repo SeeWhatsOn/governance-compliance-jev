@@ -1,6 +1,6 @@
 # write-rules
 
-Step 1: turns governance described in plain English into checked Gemara of any type. Usage: [main README](../../README.md#quick-start).
+Step 1: turns governance described in plain English into checked Gemara of any type. Usage: [main README](../../README.md#use-it).
 
 ```mermaid
 flowchart LR

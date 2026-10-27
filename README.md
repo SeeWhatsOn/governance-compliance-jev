@@ -124,11 +124,17 @@ flowchart LR
     U -->|mount| P[Sail settings panel]
 ```
 
-`SAIL_EXTENSION_URLS` is a hard-coded list in Sail's source, not an env var. Add the engine's core URL to it in `packages/sail-v2-web/src/extensions.ts` (for sail-one, `EXTENSION_URLS` in `packages/sail-one/src/extensions.ts`):
+Point Sail at the engine with `SAIL_EXTENSION_URLS`, a comma-separated list of extension URLs, set in the shell or in a `.env` file in the Sail package folder ([#11](https://github.com/SeeWhatsOn/governance-compliance-jev/issues/11)):
 
-```ts
-"http://localhost:3000/sail-extension/index.js",
+```bash
+# local
+SAIL_EXTENSION_URLS=http://localhost:3000/sail-extension/index.js
+
+# remote
+SAIL_EXTENSION_URLS=https://<engine-host>/sail-extension/index.js
 ```
+
+Until #11 lands in the Sail fork, the list is hard-coded: add the URL to `packages/sail-v2-web/src/extensions.ts` (for sail-one, `EXTENSION_URLS` in `packages/sail-one/src/extensions.ts`) instead.
 
 Start the engine before Sail: v2-web loads extensions once, when its server starts. Paste rules files and set the API key (if the engine has one) in the extension's settings screen; the check below uses them.
 
@@ -158,7 +164,7 @@ flowchart LR
 | Deadline             | 8 s from arrival, engine call and review included. An app's `broadcast` gives up after 10 s (FDC3's default, which Sail keeps), so the reply must leave first.                                                                                  |
 | Block                | The app gets `AccessDenied` (broadcast) or `IntentDeliveryFailed` (raiseIntent). FDC3 error codes are a fixed list, so the reason goes out as a `jev.decision` context on the sender's user channel.                                            |
 
-`requestReview` comes from a modified Sail; stock Sail has none, so Review is Block there. It gets `{ ruleId, score, message, activity, deadline }`, where `deadline` is when the check stops waiting (epoch ms), so the host can close its dialog then. If the deadline has already passed (a slow engine), the reviewer isn't asked and the message is blocked.
+`requestReview` comes from a modified Sail; stock Sail has none, so Review is Block there. It gets `{ ruleId, score, message, activity, deadline }`; `ruleId` and `score` are left out when no rule scored (engine unreachable, rules refused, key rejected), and `deadline` is when the check stops waiting (epoch ms), so the host can close its dialog then. If the deadline has already passed (a slow engine), the reviewer isn't asked and the message is blocked.
 
 ### Testing
 
@@ -226,6 +232,8 @@ Each `ControlCatalog` assessment requirement becomes one rule. A `Policy` assess
 
 In Sail, each rule goes to the engine as `<set id>/<rule id>` (for example `portfolio-assistant-1a2b3c4d/apa-ctl-006-execute-prohibit.ar01`), so rule sets never clash and every decision and `jev.decision` names the set.
 
+The `rulesHash` the engine returns and logs is the hash of the rules it was actually sent: every matching set merged, with set-qualified ids. So it won't equal the `rulesHash` of any single rules file. To see which set fired, read the rule id: the part before the `/` is the set.
+
 ## Demo guardrails
 
 | Guardrail                       | Why                                                                 |
@@ -242,6 +250,7 @@ In Sail, each rule goes to the engine as `<set id>/<rule id>` (for example `port
 ## Known limits
 
 - `jev.decision` is only broadcast when the sender is on a user channel; otherwise the reason is only logged.
+- `jev.decision` also becomes the channel's current context (as Sail's own broadcast does), so an app that joins the channel later can see an old notice.
 - `raiseIntentForContextRequest` isn't watched, so those messages are never checked.
 - The 8 s deadline covers the engine call and the human review together.
 - Not yet run in a real sail-v2-web or sail-one.

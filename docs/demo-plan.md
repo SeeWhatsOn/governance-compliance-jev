@@ -1,6 +1,8 @@
 # Demo plan
 
-A cut-down version of compliance-engine for demos: governance → Gemara → Jev → Clef, with no CEL.
+A cut-down version of compliance-engine for demos: governance → Gemara → Clef questions → Clef, with no CEL.
+
+Clef is Cloudflare's decision model on Workers AI, based on the **Jev** model. "Jev-style rules" means rules written as Clef questions.
 
 ## Why a separate demo
 
@@ -9,23 +11,24 @@ The full engine (CEL decides, tested and versioned bundles, approval workflow) i
 ```mermaid
 flowchart LR
     G[Governance<br/>plain English] -->|Ten Factor skill| GM[Gemara]
-    GM -->|convert| J[Jev rules JSON]
+    GM -->|convert| J[Clef questions<br/>+ thresholds]
     J -->|with each action| C[Clef]
-    C --> O[Approve / Review / Block]
+    C -->|scores| T[Thresholds in code]
+    T --> O[Approve / Review / Block]
 ```
 
 ## Stages
 
 1. **Describe:** the control owner talks to Claude with the Ten Factor skill. Output: validated Gemara.
-2. **Convert:** upload the Gemara to the host, which turns it into Jev rules (JSON). A person checks the rules, then they are saved.
-3. **Decide:** for each agent action, the engine sends the saved rules and the action to Clef. Clef returns an outcome, rule ID and reason per rule; code picks the worst.
+2. **Convert:** upload the Gemara to the host, which turns it into Clef questions plus a threshold per rule. A person checks the rules, then they are saved.
+3. **Decide:** for each agent action, the engine sends the saved rules and the action to Clef. Clef returns a 0–1 score per question; code applies each rule's thresholds and picks the worst outcome.
 
 ## Keep
 
 | Item                        | Why                                    |
 | --------------------------- | -------------------------------------- |
 | Rules stored on the host    | The caller can't swap in weaker rules  |
-| Rule ID + reason in output  | Explains the decision on screen        |
+| Rule ID + score in output   | Explains the decision on screen        |
 | Worst result wins, in code  | The strictest outcome is deterministic |
 | One log line per decision   | Basic audit trail                      |
 | Clef down means Review      | Fails safe                             |
@@ -52,5 +55,5 @@ CEL, converter tests, approval workflow, rule versions, intent routing, Gemara-f
 
 ## Open questions
 
-- What exactly is the Jev format? Define its JSON shape before building stage 2.
+- Rule shape: Clef takes `{ state, questions: { <id>: { type: "noul" | "choice", instructions, criteria? } } }` and returns scores. Each saved rule also needs thresholds (e.g. ≥ 0.8 Block, ≥ 0.5 Review). Agree this before building stage 2.
 - Does stage 2 run as a hosted upload, a skill, or both?

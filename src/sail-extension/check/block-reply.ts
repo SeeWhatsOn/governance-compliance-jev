@@ -4,9 +4,12 @@ import type { WatchedActivity } from "./watched-activity.ts";
 
 // The published `jev.decision` wire shape names the rule `rule`; inside the check it is `ruleId`.
 
+/** The context type the check broadcasts when it blocks a message. */
+export const DECISION_CONTEXT_TYPE = "jev.decision";
+
 /** The context the check broadcasts when it blocks a message, so apps can show why. */
 export type DecisionContext = {
-  type: "jev.decision";
+  type: typeof DECISION_CONTEXT_TYPE;
   outcome: "Block";
   /** The rule that blocked it, or null when no rule did (engine down, review missing). */
   rule: string | null;
@@ -18,8 +21,8 @@ export type DecisionContext = {
 function listensFor(contextType: string | string[] | null): boolean {
   if (contextType === null) return true;
   return Array.isArray(contextType)
-    ? contextType.includes("jev.decision")
-    : contextType === "jev.decision";
+    ? contextType.includes(DECISION_CONTEXT_TYPE)
+    : contextType === DECISION_CONTEXT_TYPE;
 }
 
 /**
@@ -85,7 +88,7 @@ export async function blockMessage(
     from,
   );
   broadcastDecision(instance, from, {
-    type: "jev.decision",
+    type: DECISION_CONTEXT_TYPE,
     outcome: "Block",
     rule: reason.ruleId,
     score: reason.score,

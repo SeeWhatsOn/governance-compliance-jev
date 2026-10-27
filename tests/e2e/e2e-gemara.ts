@@ -20,7 +20,7 @@ export const chatRuleId = "apa-ctl-007-chat-no-trade-tips.ar01";
 export const ordersGemara: [typeof catalog, typeof policy] = [catalog, policy];
 
 /** The example catalog plus a chat control, so one check sends two rules. */
-export function ordersAndChatCatalog(): typeof catalog {
+function ordersAndChatCatalog(): typeof catalog {
   const both = structuredClone(catalog);
   const orders = both.controls[0]!;
   both.controls.push({

@@ -3,7 +3,6 @@ node_modules
 .github
 .claude
 .cursor
-docs
 .env*
 **/*.test.ts
 **/*.e2e.ts

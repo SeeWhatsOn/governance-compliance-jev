@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isJsonObject, type JsonObject } from "../rule-sets/json-object.ts";
+import type { JsonObject } from "../rule-sets/json-object.ts";
 import type { JevRule } from "../rule-sets/rule-set.ts";
 import {
   flagDuplicateRuleIds,
@@ -60,18 +60,6 @@ export type ActivityRequest =
 
 /** A checked decide request: the rules, what they hash to as sent, and the activity. */
 export type DecideRequest = { rules: JevRule[]; rulesHash: string; activity: ActivityRequest };
-
-/** The intent an activity raised, or null for a broadcast. */
-export function intentOf(activity: ActivityRequest): string | null {
-  return activity.kind === "raiseIntent" ? activity.intent : null;
-}
-
-/** "demo.SubmitOrders" for a raised intent, "broadcast of fdc3.instrument" for a broadcast. */
-export function describeActivity(activity: ActivityRequest): string {
-  if (activity.kind === "raiseIntent") return activity.intent;
-  const type = isJsonObject(activity.context) ? activity.context.type : undefined;
-  return `broadcast of ${typeof type === "string" ? type : "an unknown context"}`;
-}
 
 /** Reads a decide request body, or explains what is wrong with it. */
 export async function readDecideRequest(

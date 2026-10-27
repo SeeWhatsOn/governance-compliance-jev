@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { isJsonObject, type JsonObject } from "../rule-sets/json-object.ts";
 import type { JevRule } from "../rule-sets/rule-set.ts";
+import {
+  flagDuplicateRuleIds,
+  reviewAboveBlockMessage,
+  reviewNotAboveBlock,
+} from "../rule-sets/rule-checks.ts";
 import { rulesHash } from "../rule-sets/rules-hash.ts";
 
 // The body of POST /decide: the rules to run and one FDC3 activity the middleware intercepted.
@@ -31,25 +36,13 @@ const ruleSchema = z.object({
   question: z.string().trim().min(1),
   thresholds: z
     .object({ block: score, review: score })
-    .refine((t) => t.review <= t.block, "review must not be above block"),
+    .refine(reviewNotAboveBlock, reviewAboveBlockMessage),
 });
 
 const rulesSchema = z
   .array(ruleSchema)
   .min(1, "send at least one rule")
-  .superRefine((rules, ctx) => {
-    // Rule ids are Clef question ids, so a repeat would make two rules share one score.
-    const seen = new Set<string>();
-    for (const [index, rule] of rules.entries()) {
-      if (seen.has(rule.id))
-        ctx.addIssue({
-          code: "custom",
-          path: [index, "id"],
-          message: `duplicate rule id ${rule.id}`,
-        });
-      seen.add(rule.id);
-    }
-  });
+  .superRefine(flagDuplicateRuleIds);
 
 const requestSchema = z.object({ rules: rulesSchema, activity: activitySchema });
 

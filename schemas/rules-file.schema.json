@@ -97,7 +97,8 @@
           "thresholds"
         ],
         "additionalProperties": false
-      }
+      },
+      "description": "Rule ids must be unique within the file"
     }
   },
   "required": [

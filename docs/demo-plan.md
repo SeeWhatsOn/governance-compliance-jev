@@ -2,6 +2,8 @@
 
 A cut-down version of compliance-engine for demos: governance → Gemara → Jev rules under a UUID → middleware decides with Clef. No CEL. Tracked in [issue #3](https://github.com/SeeWhatsOn/governance-compliance-jev/issues/3).
 
+> **Superseded in part:** rules are no longer uploaded or stored under a UUID. The engine is stateless: Sail keeps the rules and sends them with each `/decide` call. See [issue #5](https://github.com/SeeWhatsOn/governance-compliance-jev/issues/5) and ADR 0007.
+
 Clef is Cloudflare's decision model on Workers AI, based on the **Jev** model. A Jev rule is one Clef question plus the thresholds for Block and Review.
 
 ## Why a separate demo

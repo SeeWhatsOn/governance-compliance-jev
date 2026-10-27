@@ -1,4 +1,4 @@
-import type { Outcome } from "../../src/decisions/decide.ts";
+import type { Outcome } from "../../src/decisions/outcome.ts";
 import { actions, decide, demoRulesFile } from "./e2e-gemara.ts";
 import { e2eSkipReason, startE2eTarget } from "./e2e-target.ts";
 

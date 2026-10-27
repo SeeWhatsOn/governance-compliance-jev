@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ActivityRequest } from "../../decisions/decide-request.ts";
+import { outcomes, type Outcome } from "../../decisions/outcome.ts";
 import type { JevRule } from "../../rule-sets/rule-set.ts";
 import { errorMessage } from "../error-message.ts";
 import type { EngineSettings } from "../stored-settings.ts";
@@ -8,7 +9,7 @@ import type { EngineSettings } from "../stored-settings.ts";
 // decision is Review, with a reason that says what went wrong: no answer, refused rules, a bad
 // engine ID or API key, or an engine error.
 
-const outcomeSchema = z.enum(["Allow", "Review", "Block"]);
+const outcomeSchema = z.enum(outcomes);
 
 // Only the fields the check uses; the engine sends more.
 const decisionSchema = z.object({
@@ -21,7 +22,7 @@ const decisionSchema = z.object({
 
 /** What the engine decided, and the rule that decided it (null when no rule did). */
 export type EngineVerdict = {
-  outcome: z.infer<typeof outcomeSchema>;
+  outcome: Outcome;
   message: string;
   ruleId: string | null;
   score: number | null;

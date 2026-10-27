@@ -3,9 +3,7 @@ import type { EngineDeps } from "../engine/engine-deps.ts";
 import type { JevRule, Thresholds } from "../rule-sets/rule-set.ts";
 import type { DecideRequest } from "./decide-request.ts";
 import { clefFailureText, type ClefAnswer, type ClefFailure } from "./clef/clef.ts";
-
-/** What a decision tells the middleware to do with the action. */
-export type Outcome = "Allow" | "Review" | "Block";
+import type { Outcome } from "./outcome.ts";
 
 /** One rule's score and the outcome its thresholds gave; `score` is null when Clef gave none. */
 export type RuleResult = {

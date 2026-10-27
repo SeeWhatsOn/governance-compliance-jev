@@ -38,6 +38,12 @@ test("the served core passes Sail's extension check", async () => {
   expect(isSailExtension(core)).toBe(true);
 });
 
+test("the served core wraps Sail's instance with the check", async () => {
+  const core = pickSailExtension(await import(join(dir, "index.js")));
+
+  expect(typeof core?.wrapServer).toBe("function");
+});
+
 test("the core points Sail at the settings UI next to itself", async () => {
   const core = pickSailExtension(await import(join(dir, "index.js")));
 

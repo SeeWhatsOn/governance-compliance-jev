@@ -115,7 +115,35 @@ flowchart LR
 "http://localhost:3000/sail-extension/index.js",
 ```
 
-Start the engine before Sail: v2-web loads extensions once, when its server starts. So far the extension only shows a placeholder in Sail's settings; the check and the real settings screen come next.
+Start the engine before Sail: v2-web loads extensions once, when its server starts. The settings screen is still a placeholder; the check below is live.
+
+#### The check
+
+The core's `wrapServer` holds each `raiseIntentRequest` and `broadcastRequest` until the engine answers. It calls the engine it was loaded from (`/engines/{id}/decide`), with the engine ID and API key from the settings.
+
+```mermaid
+flowchart LR
+    M([App message]) --> W{Watched type and<br/>a rule set matches?}
+    W -->|no| F[Sail handles it]
+    W -->|yes| E[POST /decide]
+    E -->|Allow| F
+    E -->|Block| B[FDC3 error to the app<br/>+ jev.decision broadcast]
+    E -->|Review, or engine down| R{Host has<br/>requestReview?}
+    R -->|no| B
+    R -->|Allow| F
+    R -->|Block or no answer in 8 s| B
+```
+
+| Rule                 | Behaviour                                                                                                                                                                                                                                       |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Watch matching       | Per rule set, each non-empty watch list must contain the message's app id, intent or context type. An empty list means "any", so a set with three empty lists checks every watched message. A set that lists intents never matches a broadcast. |
+| Which rules are sent | Every enabled set that matches, joined. Settings are re-read from storage on every message.                                                                                                                                                     |
+| Repeated rule ids    | If two matching sets share a rule id, the message isn't checked and Sail logs a warning.                                                                                                                                                        |
+| Engine down          | No reply, an error reply or missing engine settings count as Review.                                                                                                                                                                            |
+| Deadline             | 8 s from arrival, engine call and review included. An app's `broadcast` gives up after 10 s (FDC3's default, which Sail keeps), so the reply must leave first.                                                                                  |
+| Block                | The app gets `AccessDenied` (broadcast) or `IntentDeliveryFailed` (raiseIntent). FDC3 error codes are a fixed list, so the reason goes out as a `jev.decision` context on the sender's user channel.                                            |
+
+`requestReview` comes from a modified Sail; stock Sail has none, so Review is Block there.
 
 ### Testing
 
@@ -139,14 +167,14 @@ E2E_ENGINE_URL=http://localhost:3000/engines/desk-1 E2E_API_KEY=dev-key bun run 
 
 ## Folder map
 
-| Folder                | What it holds                                                                                 |
-| --------------------- | --------------------------------------------------------------------------------------------- |
-| `src/write-rules/`    | Step 1: Gemara skill, MCP tools (schema, check), CUE checks, examples                         |
-| `src/rule-sets/`      | Step 2: Gemara → Jev conversion, rule shape, rules hash, rules file and `convert_gemara` tool |
-| `src/decisions/`      | Step 3: decide route, scoring, decision log                                                   |
-| `src/decisions/clef/` | Clef adapter (Workers AI), fakes                                                              |
-| `src/engine/`         | Server, API-key auth, config, wiring                                                          |
-| `src/sail-extension/` | FDC3 Sail extension (core + settings UI), copied Sail contract, bundling routes               |
-| `schemas/`            | Vendored Gemara v1.6.0 CUE schemas; `rules-file.schema.json`, the rules file Sail takes       |
-| `docs/`               | Demo plan; spec and ADRs from the full compliance-engine                                      |
-| `tests/e2e/`          | End-to-end run against the real Clef                                                          |
+| Folder                | What it holds                                                                                        |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `src/write-rules/`    | Step 1: Gemara skill, MCP tools (schema, check), CUE checks, examples                                |
+| `src/rule-sets/`      | Step 2: Gemara → Jev conversion, rule shape, rules hash, rules file and `convert_gemara` tool        |
+| `src/decisions/`      | Step 3: decide route, scoring, decision log                                                          |
+| `src/decisions/clef/` | Clef adapter (Workers AI), fakes                                                                     |
+| `src/engine/`         | Server, API-key auth, config, wiring                                                                 |
+| `src/sail-extension/` | FDC3 Sail extension: the governance check (core), settings UI, copied Sail contract, bundling routes |
+| `schemas/`            | Vendored Gemara v1.6.0 CUE schemas; `rules-file.schema.json`, the rules file Sail takes              |
+| `docs/`               | Demo plan; spec and ADRs from the full compliance-engine                                             |
+| `tests/e2e/`          | End-to-end run against the real Clef                                                                 |

@@ -11,7 +11,23 @@ export interface FDC3ServerInstance {
   createUUID(): string;
   log(message: string): void;
   getInstanceDetails(id: InstanceID): { appId: string; instanceId: InstanceID } | undefined;
+  getCurrentChannel(id: InstanceID): { id: string } | null;
+  getContextListeners(): ContextListenerRegistration[];
+  updateChannelContext(
+    channelId: string,
+    context: { type: string },
+    metadata: { source: { appId: string; instanceId: InstanceID } },
+  ): void;
 }
+
+/** One app's context listener. `channelId` null means it follows the app's user channel. */
+export type ContextListenerRegistration = {
+  appId: string;
+  instanceId: InstanceID;
+  channelId: string | null;
+  /** null = all types, a string = one type, an array = several (FDC3 3.0). */
+  contextType: string | string[] | null;
+};
 
 /** Sail's per-app-instance ID: an unguessable UUID, not an app ID. */
 export type InstanceID = string;

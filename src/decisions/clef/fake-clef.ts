@@ -1,10 +1,9 @@
 import type { Clef, ClefAnswer, ClefRequest } from "./clef.ts";
 
-/** How the fake answers: scores by question id, an optional routing answer, or a failure. */
+/** How the fake answers: scores by question id, or a failure. */
 export type FakeClefOptions = {
   /** Scores by question id. A question with no score here is left out of the answer. */
   scores?: Record<string, number>;
-  routing?: { choice: string; confidence: number };
   /** `fail` answers unavailable, `timeout` answers timed out; default `ok`. */
   mode?: "ok" | "fail" | "timeout";
   /** Model the fake reports; default `clef-fake`. */
@@ -33,12 +32,7 @@ export function createFakeClef(options: FakeClefOptions = {}): FakeClef {
           const score = options.scores?.[id];
           if (score !== undefined) scores[id] = score;
         }
-        return {
-          ok: true,
-          model,
-          scores,
-          ...(options.routing && request.routing ? { routing: options.routing } : {}),
-        };
+        return { ok: true, model, scores };
       },
     },
   };

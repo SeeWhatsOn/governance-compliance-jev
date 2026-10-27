@@ -15,7 +15,7 @@ export type RouteContext = {
 
 /**
  * One route a feature adds. `path` is relative to `/engines/{engineId}`:
- * "" is the engine itself, "/gemara" becomes `/engines/{engineId}/gemara`.
+ * "" is the engine itself, "/rule-sets" becomes `/engines/{engineId}/rule-sets`.
  */
 export type EngineRoute = {
   method: RouteMethod;
@@ -23,7 +23,7 @@ export type EngineRoute = {
   handle: (req: Request, ctx: RouteContext) => Response | Promise<Response>;
 };
 
-/** The engine's one 404 body, for unknown paths, engine IDs, bundles and versions. */
+/** The engine's one 404 body, for unknown paths, engine IDs, rule sets and decisions. */
 export function notFound(): Response {
   return Response.json({ error: "Not found" }, { status: 404 });
 }

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { unconfiguredClef } from "./unconfigured-clef.ts";
 
-test("with no Clef configured, every call answers unavailable, so Clef-backed rules go to Review", async () => {
+test("with no Clef configured, every call answers unavailable, so every decision goes to Review", async () => {
   const answer = await unconfiguredClef("unconfigured").ask({
     state: {},
     questions: [{ id: "q", text: "Q?" }],

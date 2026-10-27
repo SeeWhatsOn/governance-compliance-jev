@@ -1,59 +1,51 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import {
-  checkGemaraDocument,
-  type ToolError,
-  type ToolErrorDocument,
-} from "../check-gemara/check-gemara";
-import { buildGemara, structuredControlShape, type StructuredControl } from "./build-gemara";
+import { z } from "zod";
+import { checkGemaraDocuments, GEMARA_TYPES, GEMARA_VERSION } from "../check-gemara/check-gemara";
+import { readGemaraSchema } from "./gemara-schema";
 
 /**
- * Build the write-rules MCP server with `scaffold_gemara_control`. Kept apart from the transport so tests
- * run it in-process. `start-mcp-server.ts` adds `submit_gemara`, so this module doesn't depend on ingest.
+ * Build the write-rules MCP server with `gemara_schema` and `check_gemara`, the two tools the Gemara
+ * skill uses to write any Gemara document. Kept apart from the transport so tests run it in-process.
+ * `start-mcp-server.ts` adds `submit_gemara`, so this module doesn't depend on the engine.
  */
 export function createGemaraMcpServer(): McpServer {
-  const server = new McpServer({ name: "compliance-engine-write-rules", version: "0.1.0" });
+  const server = new McpServer({ name: "governance-compliance-jev-gemara", version: "0.2.0" });
 
   server.registerTool(
-    "scaffold_gemara_control",
+    "gemara_schema",
     {
-      title: "Scaffold Gemara control",
+      title: "Gemara schema",
       description:
-        "Turn one structured rule (sensitive activity, owner, agent app ids, control, policy values, guidance) into Gemara " +
-        "v1.6.0 control catalog, policy and sensitive activity JSON, checked against the Gemara CUE schemas. " +
-        "Set a requirement's mode to Manual when a person, not a rule, has to check it. " +
-        "On failure returns isError with {document, path, message}[] so you can fix the input and retry.",
-      inputSchema: structuredControlShape,
+        `The Gemara v${GEMARA_VERSION} CUE schema for one document type, with the shared definitions it uses. ` +
+        "Fields without `?` are required. Read it before drafting a document of that type.",
+      inputSchema: { type: z.enum(GEMARA_TYPES) },
     },
-    scaffoldGemaraControl,
+    async ({ type }): Promise<CallToolResult> => ({
+      content: [{ type: "text", text: await readGemaraSchema(type) }],
+    }),
+  );
+
+  server.registerTool(
+    "check_gemara",
+    {
+      title: "Check Gemara",
+      description:
+        `Check one or more Gemara JSON documents against the v${GEMARA_VERSION} CUE schemas. Every document must set ` +
+        "`metadata.type` and `metadata.gemara-version`. On failure returns isError with {document, path, message}[], " +
+        "where document is the index in the list, so you can fix the field and check again.",
+      inputSchema: { documents: z.array(z.record(z.string(), z.unknown())).min(1) },
+    },
+    async ({ documents }): Promise<CallToolResult> => {
+      const errors = await checkGemaraDocuments(documents);
+      if (errors.length > 0)
+        return {
+          isError: true,
+          content: [{ type: "text", text: JSON.stringify({ errors }, null, 2) }],
+        };
+      const valid = { valid: true, documents: documents.length };
+      return { content: [{ type: "text", text: JSON.stringify(valid) }], structuredContent: valid };
+    },
   );
   return server;
-}
-
-async function scaffoldGemaraControl(input: StructuredControl): Promise<CallToolResult> {
-  const output = buildGemara(input);
-  const documents = {
-    controlCatalog: output.controlCatalog,
-    policy: output.policy,
-    sensitiveActivities: output.sensitiveActivities,
-  } satisfies Record<ToolErrorDocument, unknown>;
-  const errors = (
-    await Promise.all(
-      (Object.keys(documents) as (keyof typeof documents)[]).map(async (document) =>
-        (await checkGemaraDocument(documents[document])).map((error): ToolError => ({
-          document,
-          ...error,
-        })),
-      ),
-    )
-  ).flat();
-  if (errors.length > 0) return toolErrorResult(errors);
-  return {
-    content: [{ type: "text", text: JSON.stringify(output, null, 2) }],
-    structuredContent: output,
-  };
-}
-
-function toolErrorResult(errors: ToolError[]): CallToolResult {
-  return { isError: true, content: [{ type: "text", text: JSON.stringify({ errors }, null, 2) }] };
 }

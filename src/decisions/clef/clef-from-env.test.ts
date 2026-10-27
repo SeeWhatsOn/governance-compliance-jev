@@ -18,7 +18,7 @@ test("without Cloudflare credentials, Clef is unconfigured, every call answers u
   const { clef, warning } = clefFromEnv({});
 
   expect(warning).toBe(
-    "CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN are not set: Clef-backed rules will give Review",
+    "CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN are not set: every decision will be Review",
   );
   expect(clef.model).toBe("unconfigured");
   expect(await clef.ask({ state: "x", questions: [{ id: "q", text: "Q?" }] })).toMatchObject({
@@ -45,6 +45,20 @@ test("with credentials, the Workers AI client is pinned to clef-flash unless CLE
   expect(full.urls).toEqual([
     "https://api.cloudflare.com/client/v4/accounts/acct-1/ai/run/@cf/cloudflare/clef",
   ]);
+});
+
+test("CLEF_URL points the engine at a local Clef, with no Cloudflare credentials needed", async () => {
+  const local = recordingFetch();
+
+  const { clef, warning } = clefFromEnv(
+    { CLEF_URL: " http://localhost:11434/v1/systemone " },
+    local.fetch,
+  );
+  await clef.ask({ state: "x", questions: [] });
+
+  expect(warning).toBeNull();
+  expect(clef.model).toBe("clef-flash");
+  expect(local.urls).toEqual(["http://localhost:11434/v1/systemone"]);
 });
 
 test("CLEF_TIMEOUT_MS sets how long a call may take", async () => {

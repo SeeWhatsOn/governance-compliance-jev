@@ -4,18 +4,16 @@ import type { EngineDeps } from "./engine-deps.ts";
 import type { EngineRoute } from "./engine-routes.ts";
 import { startEngine } from "./start-engine.ts";
 import { createFakeClef } from "../decisions/clef/fake-clef.ts";
-import { createSqliteDecisionLogStore } from "../decisions/evidence/decision-log-store.ts";
-import { fakeGemaraConverter } from "../rule-bundles/ingest/fake-gemara-converter.ts";
-import { createGemaraSourceStore } from "../rule-bundles/ingest/gemara-source-store.ts";
-import { createSqliteRuleStore } from "../rule-bundles/store/sqlite-rule-store.ts";
+import { createSqliteDecisionLog } from "../decisions/decision-log.ts";
+import { createSqliteRuleSetStore } from "../rule-sets/rule-set-store.ts";
 
 /** The API key the harness sends unless a test overrides the header. It belongs to `testOwnerEmail`. */
 export const testApiKey = "test-api-key";
 
-/** The caller behind `testApiKey`: the accountable person in the example Gemara, so it owns ingested drafts. */
+/** The caller behind `testApiKey`, recorded as who uploaded a rule set. */
 export const testOwnerEmail = "cio@example.com";
 
-/** A second configured key, for a caller who owns nothing (`otherCallerEmail`). */
+/** A second configured key, for a second caller (`otherCallerEmail`). */
 export const otherApiKey = "other-api-key";
 
 /** The caller behind `otherApiKey`. */
@@ -37,7 +35,7 @@ export type TestEngine = {
   stop: () => Promise<void>;
 };
 
-/** Starts the engine on a free port with in-memory SQLite, real stores (rules, Gemara sources, decisions) on it the fake Gemara converter and the Clef fake. */
+/** Starts the engine on a free port with in-memory SQLite, the real stores on it and the Clef fake. */
 export async function startTestEngine(options: TestEngineOptions = {}): Promise<TestEngine> {
   const { deps: depOverrides, routes, ...configOverrides } = options;
   const config: EngineConfig = {
@@ -53,11 +51,9 @@ export async function startTestEngine(options: TestEngineOptions = {}): Promise<
   const db = depOverrides?.db ?? new Database(":memory:");
   const deps: EngineDeps = {
     db,
-    ruleStore: depOverrides?.ruleStore ?? createSqliteRuleStore(db),
-    gemaraSources: depOverrides?.gemaraSources ?? createGemaraSourceStore(db),
-    convertGemara: depOverrides?.convertGemara ?? fakeGemaraConverter,
-    decisionLog: depOverrides?.decisionLog ?? createSqliteDecisionLogStore(db),
-    // A fake with no scores: a Clef-backed requirement goes to Review unless the test sets scores.
+    ruleSets: depOverrides?.ruleSets ?? createSqliteRuleSetStore(db),
+    decisionLog: depOverrides?.decisionLog ?? createSqliteDecisionLog(db),
+    // A fake with no scores: every rule goes to Review unless the test sets scores.
     clef: depOverrides?.clef ?? createFakeClef().clef,
   };
   const server = startEngine({ config, deps, routes });

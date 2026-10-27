@@ -1,15 +1,17 @@
 # write-rules
 
-Turns a plain-English rule ("Our AI assistant must never place orders") into valid Gemara. Install and usage: [main README](../../README.md#write-rules-with-claude).
+Step 1: turns governance described in plain English into checked Gemara of any type. Usage: [main README](../../README.md#quick-start).
 
 ```mermaid
 flowchart LR
-    Skill["skill/<br/>Claude asks the owner questions"] --> Tool["mcp-tool/<br/>turns the answers into Gemara"] --> Check["check-gemara/<br/>runs cue vet on the result"]
+    Skill["skill/<br/>Claude asks for every required field"] --> Schema["mcp-tool/ gemara_schema<br/>what the type needs"]
+    Skill --> Check["mcp-tool/ check_gemara<br/>runs cue vet"]
+    Check --> Submit["submit_gemara<br/>(src/rule-sets/) uploads to the engine"]
 ```
 
-| Folder          | Job                                                                                                                                                                | Start with                               |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
-| `skill/`        | The guide Claude follows in chat (linked from `.claude/skills/ten-factor-rule`)                                                                                    | `SKILL.md`                               |
-| `mcp-tool/`     | The `scaffold_gemara_control` MCP tool: builds the control catalog, policy and sensitive activities. Also serves `submit_gemara` (from `src/rule-bundles/ingest/`) | `gemara-tool.ts`, then `build-gemara.ts` |
-| `check-gemara/` | Checks any Gemara document against the v1.6.0 schemas and returns `{path, message}` errors                                                                         | `check-gemara.ts`                        |
-| `examples/`     | Sample Gemara and the "never place orders" rule, used by the tests                                                                                                 | `never-place-orders-rule.ts`             |
+| Folder          | Job                                                                                                | Start with        |
+| --------------- | -------------------------------------------------------------------------------------------------- | ----------------- |
+| `skill/`        | The guide Claude follows in chat (linked from `.claude/skills/gemara`)                             | `SKILL.md`        |
+| `mcp-tool/`     | `gemara_schema` and `check_gemara`. The server also serves `submit_gemara` (from `src/rule-sets/`) | `gemara-tool.ts`  |
+| `check-gemara/` | Checks any Gemara document against the v1.6.0 schemas and returns `{path, message}` errors         | `check-gemara.ts` |
+| `examples/`     | Sample Gemara used by the tests                                                                    | `gemara/`         |

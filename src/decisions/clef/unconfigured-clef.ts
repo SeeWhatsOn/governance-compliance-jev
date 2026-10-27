@@ -1,6 +1,6 @@
 import type { Clef } from "./clef.ts";
 
-/** The Clef for an engine with no Clef credentials: it never answers, so Clef-backed rules give Review. */
+/** The Clef for an engine with no Clef credentials: it never answers, so every decision is Review. */
 export function unconfiguredClef(model: string): Clef {
   return {
     model,

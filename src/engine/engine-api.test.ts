@@ -21,7 +21,7 @@ test("GET /engines/{engineId} returns engine info, with the model the engine's C
   expect(await res.json()).toEqual({
     engineId: "desk-1",
     version: expect.any(String),
-    liveBundleCount: 0,
+    ruleSetCount: 0,
     clefModel: "clef-fake-1",
   });
 });
@@ -29,7 +29,7 @@ test("GET /engines/{engineId} returns engine info, with the model the engine's C
 test("any path with a wrong engine ID returns 404", async () => {
   engine = await startTestEngine({ engineId: "desk-1" });
 
-  const paths = ["/engines/desk-2", "/engines/desk-2/gemara", "/engines/desk-2/rule-bundles/x"];
+  const paths = ["/engines/desk-2", "/engines/desk-2/rule-sets", "/engines/desk-2/decisions/x"];
   const statuses = await Promise.all(paths.map(async (p) => (await engine!.request(p)).status));
 
   expect(statuses).toEqual([404, 404, 404]);

@@ -1,59 +1,48 @@
 # Demo plan
 
-A cut-down version of compliance-engine for demos: governance → Gemara → Clef questions → Clef, with no CEL.
+A cut-down version of compliance-engine for demos: governance → Gemara → Jev rules under a UUID → middleware decides with Clef. No CEL. Tracked in [issue #3](https://github.com/SeeWhatsOn/governance-compliance-jev/issues/3).
 
-Clef is Cloudflare's decision model on Workers AI, based on the **Jev** model. "Jev-style rules" means rules written as Clef questions.
+Clef is Cloudflare's decision model on Workers AI, based on the **Jev** model. A Jev rule is one Clef question plus the thresholds for Block and Review.
 
 ## Why a separate demo
 
-The full engine (CEL decides, tested and versioned bundles, approval workflow) is right for production, but nine stages are hard to show in a demo. Three stages tell the story clearly. The full engine becomes the "what this grows into" slide.
+The full engine (CEL decides, tested and versioned bundles, approval workflow) is right for production, but nine stages are hard to show in a demo. Three steps tell the story clearly. The full engine becomes the "what this grows into" slide.
 
 ```mermaid
 flowchart LR
-    G[Governance<br/>plain English] -->|Ten Factor skill| GM[Gemara]
-    GM -->|convert| J[Clef questions<br/>+ thresholds]
-    J -->|with each action| C[Clef]
+    G[Governance<br/>plain English] -->|Gemara skill| GM[Gemara docs]
+    GM -->|upload, convert in code| J[Rule set<br/>UUID]
+    A[Agent action] -->|middleware + UUID| C[Clef]
+    J --> C
     C -->|scores| T[Thresholds in code]
     T --> O[Approve / Review / Block]
 ```
 
-## Stages
+## Steps
 
-1. **Describe:** the control owner talks to Claude with the Ten Factor skill. Output: validated Gemara.
-2. **Convert:** upload the Gemara to the host, which turns it into Clef questions plus a threshold per rule. A person checks the rules, then they are saved.
-3. **Decide:** for each agent action, the engine sends the saved rules and the action to Clef. Clef returns a 0–1 score per question; code applies each rule's thresholds and picks the worst outcome.
+1. **Describe:** the user talks to Claude with the `gemara` skill. It reads the schema for each document type they need, asks for every required field, and checks the result. Any Gemara type, several documents at once.
+2. **Convert:** upload the Gemara to `POST /rule-sets`. Code (no LLM) turns each control requirement into a Clef question, adds policy values, and saves the rules under a new UUID. A person can read them back with `GET /rule-sets/{uuid}`.
+3. **Decide:** the middleware sends each agent action to `POST /rule-sets/{uuid}/decide`. One Clef call scores every rule; code applies each rule's thresholds and the worst outcome wins.
 
-## Keep
+## Decisions
 
-| Item                        | Why                                    |
-| --------------------------- | -------------------------------------- |
-| Rules stored on the host    | The caller can't swap in weaker rules  |
-| Rule ID + score in output   | Explains the decision on screen        |
-| Worst result wins, in code  | The strictest outcome is deterministic |
-| One log line per decision   | Basic audit trail                      |
-| Clef down means Review      | Fails safe                             |
-| Pinned model, temperature 0 | Repeatable demo                        |
+| Question                       | Decision                                                     |
+| ------------------------------ | ------------------------------------------------------------ |
+| Step 2: skill, upload or both? | Engine upload only                                           |
+| Rule shape                     | `{ id, controlId, question, thresholds: { block, review } }` |
+| Thresholds                     | 0.8 Block, 0.5 Review for every rule, for now                |
+| Converter                      | Plain code, so the same Gemara always gives the same rules   |
+| Changing rules                 | Upload again for a new UUID; saved rule sets never change    |
+| Manual requirements            | Kept in the rule set, never sent to Clef                     |
 
-## Drop
+## Dropped from compliance-engine
 
-CEL, converter tests, approval workflow, rule versions, intent routing, Gemara-formatted evidence log.
-
-## Bring over from compliance-engine
-
-- Ten Factor skill: `src/write-rules/skill/SKILL.md`
-- Gemara MCP tool and CUE validation: `src/write-rules/`
-- Clef adapter: `src/decisions/clef/`
-- Example Gemara as demo data: `src/write-rules/examples/gemara/`
+CEL, the LLM converter, bundle tests, approval workflow, rule versions, intent routing, actor types, the Gemara-formatted evaluation log, and the control-only `scaffold_gemara_control` tool.
 
 ## Risks
 
 | Risk                           | Mitigation                                        |
 | ------------------------------ | ------------------------------------------------- |
-| Model answers vary             | Pin model, temperature 0, rehearse exact actions  |
+| Model answers vary             | Pin model, rehearse exact actions                 |
 | Prompt injection via free text | Accept for the demo; point to CEL engine if asked |
-| Clef call on every action      | Fine at demo scale                                |
-
-## Open questions
-
-- Rule shape: Clef takes `{ state, questions: { <id>: { type: "noul" | "choice", instructions, criteria? } } }` and returns scores. Each saved rule also needs thresholds (e.g. ≥ 0.8 Block, ≥ 0.5 Review). Agree this before building stage 2.
-- Does stage 2 run as a hosted upload, a skill, or both?
+| Every rule asked every action  | Fine at demo scale; one Clef call per decision    |

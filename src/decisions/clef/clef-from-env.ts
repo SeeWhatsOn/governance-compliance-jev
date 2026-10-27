@@ -12,7 +12,7 @@ const clefModels: readonly ClefModel[] = ["clef", "clef-flash"];
 const defaultTimeoutMs = 2000;
 
 // The Workers AI client needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (model `CLEF_MODEL`, default
-// `clef-flash`; timeout `CLEF_TIMEOUT_MS`). Without both, the unconfigured Clef makes Clef-backed rules give Review.
+// `clef-flash`; timeout `CLEF_TIMEOUT_MS`), or `CLEF_URL` for a local Clef. Without any, the unconfigured Clef makes every decision Review.
 
 /** The engine's Clef, plus a startup warning when it is unconfigured. */
 export type ClefSetup = { clef: Clef; warning: string | null };
@@ -22,15 +22,18 @@ export function clefFromEnv(env: ClefEnv, fetchImpl?: typeof fetch): ClefSetup {
   const accountId = env.CLOUDFLARE_ACCOUNT_ID?.trim();
   const apiToken = env.CLOUDFLARE_API_TOKEN?.trim();
   const modelSetting = env.CLEF_MODEL?.trim();
-  if (!accountId && !apiToken) {
+  const localUrl = env.CLEF_URL?.trim();
+  if (!localUrl && !accountId && !apiToken) {
     return {
       clef: unconfiguredClef(modelSetting || "unconfigured"),
       warning:
-        "CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN are not set: Clef-backed rules will give Review",
+        "CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN are not set: every decision will be Review",
     };
   }
-  if (!accountId) throw new Error("CLOUDFLARE_ACCOUNT_ID must be set when CLOUDFLARE_API_TOKEN is");
-  if (!apiToken) throw new Error("CLOUDFLARE_API_TOKEN must be set when CLOUDFLARE_ACCOUNT_ID is");
+  if (!localUrl && !accountId)
+    throw new Error("CLOUDFLARE_ACCOUNT_ID must be set when CLOUDFLARE_API_TOKEN is");
+  if (!localUrl && !apiToken)
+    throw new Error("CLOUDFLARE_API_TOKEN must be set when CLOUDFLARE_ACCOUNT_ID is");
 
   const model = modelSetting || "clef-flash";
   if (!isClefModel(model))
@@ -43,9 +46,11 @@ export function clefFromEnv(env: ClefEnv, fetchImpl?: typeof fetch): ClefSetup {
     );
   }
 
+  // CLEF_URL wins: the same model served locally (e.g. Ollama), so no Cloudflare credentials are needed.
   const clef = createClefClient({
-    accountId,
-    apiToken,
+    endpoint: localUrl
+      ? { url: localUrl }
+      : { accountId: accountId ?? "", apiToken: apiToken ?? "" },
     model,
     timeoutMs,
     ...(fetchImpl ? { fetch: fetchImpl } : {}),

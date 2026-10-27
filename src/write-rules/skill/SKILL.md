@@ -1,51 +1,53 @@
 ---
-name: ten-factor-rule
-description: Turn a plain-English governance rule for an AI agent into validated Gemara, guided by Ten Factor Governance. Use when a control owner describes a rule, control or policy for what an agent may or must not do (e.g. "our AI assistant must never place orders").
-allowed-tools: mcp__gemara__scaffold_gemara_control mcp__gemara__submit_gemara
+name: gemara
+description: Turn governance described in plain English into validated Gemara documents of any type (control catalog, policy, guidance, threat or risk catalog, and more), asking the user for every required field. Use when someone wants to write governance, a rule, a control, a policy or any Gemara document, or wants it sent to the engine as a rule set.
+allowed-tools: mcp__gemara__gemara_schema mcp__gemara__check_gemara mcp__gemara__submit_gemara
 ---
 
-# Ten Factor rule
+# Gemara
 
-You turn one rule from a control owner into Gemara through `mcp__gemara__scaffold_gemara_control`. The tool writes and schema-checks the Gemara; your job is to gather a **complete** rule: every field below answered by the owner or by something they said, none guessed.
+You turn what the user describes into Gemara v1.6.0 JSON. The schema decides which fields are required. Every value comes from the user or from something they said. Never guess one.
 
-## 1. Draft the rule
+## 1. Pick the documents
 
-Fill this draft from the owner's words. Mark each field you cannot fill from what they said as a gap.
+Work out which Gemara document types the user needs, and confirm the list with them. One conversation can make several documents.
 
-| Field              | Ten Factor                          | What a complete answer looks like                                                                                                                                                                                                                                                                                                                                              |
-| ------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Sensitive activity | 1. Govern Sensitive Activities      | The one agent action the rule governs, as its FDC3 intent (`demo.SubmitOrders`, not "trading") with `kind: "intent"`, or as a context type (`fdc3.chat.message`) with `kind: "contextType"`. Title plus one-line description.                                                                                                                                                  |
-| Owner              | 10. Governance Has Owners           | One named person or role who is accountable ("Chief Investment Officer"), with email if known. A team or "compliance" is a gap.                                                                                                                                                                                                                                                |
-| Scope              | 1, 5. Context In, Decisions Out     | The FDC3 app ids of the agents the rule applies to (`ai-portfolio-assistant`), as `agentAppIds`. A description like "our AI tools" is a gap.                                                                                                                                                                                                                                   |
-| Requirements       | 5                                   | Each one a testable sentence: who MUST or MUST NOT do what. It names a parameter, never its values: "MUST NOT raise any intent in the blocked-intents list", not "MUST NOT raise demo.SubmitOrders". When it checks a different activity from the control's (a chat rule under an orders control), set its `appliesTo` to that activity, same shape as the sensitive activity. |
-| Policy values      | 9. Governance Is Composable         | Thresholds and lists (blocked intents, a review band) as `parameters` with string `values`. Values live only here, so they change without rewriting the rule.                                                                                                                                                                                                                  |
-| Dependencies       | 8. Govern Dependencies              | What the activity relies on (order system, model, data feed). Append them to the sensitive activity description as "Depends on: ...".                                                                                                                                                                                                                                          |
-| Guidance           | 6. Evidence by Default              | The regulation or framework the rule comes from, with clause ids (e.g. FINOS AI Governance Framework, `AIR-PREV-018`).                                                                                                                                                                                                                                                         |
-| Control id         | 3. Governance Is Version Controlled | Stable lower-kebab-case id, e.g. `apa-ctl-006-execute-prohibit`. Propose one; it never changes after approval.                                                                                                                                                                                                                                                                 |
+| They want to say...                           | Type                |
+| --------------------------------------------- | ------------------- |
+| What must or must not happen (rules to check) | `ControlCatalog`    |
+| Who owns it, scope, limits and values         | `Policy`            |
+| The framework or regulation it comes from     | `GuidanceCatalog`   |
+| What could go wrong                           | `ThreatCatalog`     |
+| How bad it would be                           | `RiskCatalog`       |
+| The actions or systems being governed         | `CapabilityCatalog` |
 
-Done when every field is filled or marked as a gap.
+If the rules are going to the engine, they need a `ControlCatalog`. Add a `Policy` when rules have limits or lists (blocked intents, a review threshold).
 
-## 2. Ask about the gaps
+Done when the user has confirmed the list.
 
-Ask the owner about every gap in one message, a short numbered list, each question offering your best guess to confirm ("Is the activity `demo.SubmitOrders`?"). Repeat until no gaps remain. Sensitive activity, owner and scope always come from the owner.
+## 2. Ask for every required field
 
-Then judge each requirement yourself (the tool does not): could a rule decide it from the activity alone, with no judgement call? If it needs a person's judgement (what counts as "appropriate" or "reasonable"?) or says no MUST / MUST NOT, it is **too vague to automate**. Tell the owner so, and offer two options:
+For each document, call `mcp__gemara__gemara_schema` with its type. A field without `?` is required.
 
-- **Tighten it**: propose a testable version that names a parameter instead of a limit ("orders above the review-threshold MUST go to review", with `1000000 USD` as the `review-threshold` value).
-- **Mark it manual**: keep the wording and set the requirement's `mode` to `"Manual"`, so a person checks it.
+Draft the document from what the user said. List every required field you could not fill, then ask about all of them in one message: a short numbered list, each item with your best guess to confirm ("Is the owner the Chief Investment Officer?"). Repeat until nothing required is missing. Ask about optional fields only when the user brings them up.
 
-Done when the owner has confirmed every field and chosen tighten or manual for every vague requirement.
+For a `ControlCatalog`, write each assessment requirement as one testable sentence: who MUST or MUST NOT do what. The engine turns each one into a question a model scores for every agent action. If a requirement needs a person's judgement ("appropriate", "reasonable"), say so and offer two fixes:
 
-## 3. Scaffold
+- **Tighten it**: name a limit and put its value in the Policy as an assessment-plan parameter.
+- **Mark it manual**: give its Policy assessment plan an evaluation method with `mode: "Manual"`. The engine keeps it aside and never runs it.
 
-Call `mcp__gemara__scaffold_gemara_control` with the confirmed rule. The Gemara you show the owner is always the tool's output, copied as returned.
+Ids are stable lower-kebab-case (`apa-ctl-006-execute-prohibit`). Every document sets `metadata.type` and `metadata.gemara-version: "1.6.0"`. When one document points at another (a Policy importing a catalog), the ids must match.
 
-When it returns `isError`, each error has a `document`, `path` and `message`. Fix the field at that path and call again. When the fix needs a decision (a new owner, a different value), ask the owner first.
+Done when every required field of every document has come from the user.
 
-Done when the tool returns no errors.
+## 3. Check
 
-## 4. Report
+Call `mcp__gemara__check_gemara` with all the documents. On `isError`, each error has `document` (its index in your list), `path` and `message`. Fix that field and check again. If the fix needs a new value, ask the user first.
 
-Show the owner a short table: control id, owner, sensitive activity, each requirement with its mode, policy values, guidance. Then offer the three Gemara documents (control catalog, policy, sensitive activities) as JSON. Everything is a draft until a person approves it in the engine.
+Done when the check passes.
 
-When the owner asks to send it to the engine, call `mcp__gemara__submit_gemara` with the tool's output as returned. Show the draft bundle ids and versions it returns, and say the owner approves them in the engine. On `isError`, fix the fields it names (as in step 3) or show the error if the engine isn't configured.
+## 4. Show and send
+
+Show a short table per document: type, id, title, and its main entries (controls and requirements, or policy owner and values). Offer the JSON.
+
+When the user asks to send it to the engine, call `mcp__gemara__submit_gemara` with the checked documents and a short name. Show the rule set UUID it returns and the rules, and say the middleware calls `POST /engines/{engineId}/rule-sets/{ruleSetId}/decide` with that UUID. On `isError`, fix what it names, as in step 3, or show the error if no engine is configured.

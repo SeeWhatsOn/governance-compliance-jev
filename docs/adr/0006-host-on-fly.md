@@ -1,6 +1,6 @@
 # 6. Host the engine on Fly.io with a volume and Litestream
 
-Date: 2026-10-23 · Status: Accepted · Issue: #15
+Date: 2026-10-23 · Status: Partly superseded by [ADR 0007](0007-stateless-engine-no-database.md) · Issue: #15
 
 > **Partly superseded** by [ADR 0007](0007-stateless-engine-no-database.md): no database, volume or Litestream any more, and `/health` no longer reads a database.
 

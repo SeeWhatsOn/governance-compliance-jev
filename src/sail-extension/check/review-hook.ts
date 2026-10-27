@@ -1,12 +1,23 @@
+import { errorMessage } from "../error-message.ts";
 import type { BlockReason } from "./block-reply.ts";
 import type { EngineVerdict } from "./engine-client.ts";
-import type { SailExtensionContext } from "./sail-contract.ts";
+import type { SailExtensionContext } from "../sail-contract.ts";
 
 // The Review hook a modified Sail adds to the extension context. Stock Sail has none, so it is
 // optional here, and a missing hook turns Review into Block.
 
 /** What the host shows the reviewer: the rule that asked for review, its score and the action. */
-export type ReviewDetails = { ruleId: string; score: number; message: string; activity: unknown };
+export type ReviewDetails = {
+  ruleId: string;
+  score: number;
+  message: string;
+  activity: unknown;
+  /**
+   * When the check stops waiting, in epoch ms. An answer after it is ignored and the message is
+   * blocked, so the host can close its dialog then. Optional so hosts written before it still type.
+   */
+  deadline?: number;
+};
 
 /** The reviewer's choice, with an optional note. */
 export type ReviewAnswer = { outcome: "Allow" | "Block"; note?: string };
@@ -20,11 +31,11 @@ export type GovernanceContext = SailExtensionContext & { requestReview?: ReviewH
 /** What the check does with a message once the engine and any reviewer have had their say. */
 export type Settled = { allow: true } | { allow: false; reason: BlockReason };
 
-/** Resolves when the check's deadline passes. */
-export type Expiry = Promise<"expired">;
+/** The check's deadline: when it is, whether it has passed, and a promise that resolves then. */
+export type Deadline = { at: number; passed: () => boolean; expiry: Promise<"expired"> };
 
-function block(rule: string | null, score: number | null, message: string): Settled {
-  return { allow: false, reason: { rule, score, message } };
+function block(ruleId: string | null, score: number | null, message: string): Settled {
+  return { allow: false, reason: { ruleId, score, message } };
 }
 
 /**
@@ -35,21 +46,28 @@ export async function settleVerdict(
   verdict: EngineVerdict,
   activity: unknown,
   requestReview: ReviewHook | undefined,
-  expiry: Expiry,
+  deadline: Deadline,
 ): Promise<Settled> {
   const { outcome, ruleId, score, message } = verdict;
   if (outcome === "Allow") return { allow: true };
   if (outcome === "Block") return block(ruleId, score, message);
   if (!requestReview) return block(ruleId, score, `${message} Blocked: Sail has no review step.`);
+  // Don't open a review no answer could arrive in time for, e.g. after a slow engine call.
+  if (deadline.passed()) return block(ruleId, score, `${message} Blocked: review timed out.`);
   try {
-    const details = { ruleId: ruleId ?? "", score: score ?? 0, message, activity };
-    const answer = await Promise.race([requestReview(details), expiry]);
+    const details = {
+      ruleId: ruleId ?? "",
+      score: score ?? 0,
+      message,
+      activity,
+      deadline: deadline.at,
+    };
+    const answer = await Promise.race([requestReview(details), deadline.expiry]);
     if (answer === "expired") return block(ruleId, score, `${message} Blocked: review timed out.`);
     if (answer.outcome === "Allow") return { allow: true };
     const note = answer.note?.trim() ? ` ${answer.note.trim()}` : "";
     return block(ruleId, score, `${message} Blocked in review.${note}`);
   } catch (error) {
-    const why = error instanceof Error ? error.message : String(error);
-    return block(ruleId, score, `${message} Blocked: review failed (${why}).`);
+    return block(ruleId, score, `${message} Blocked: review failed (${errorMessage(error)}).`);
   }
 }

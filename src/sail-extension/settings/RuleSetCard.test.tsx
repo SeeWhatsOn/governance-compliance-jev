@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RuleSetCard } from "./RuleSetCard.tsx";
-import type { StoredRuleSet } from "./stored-settings.ts";
+import type { StoredRuleSet } from "../stored-settings.ts";
 
 const set: StoredRuleSet = {
   id: "portfolio-assistant-1a2b3c4d",

@@ -65,7 +65,7 @@ test("a context type named in a requirement is suggested for the watch list", as
 });
 
 test("the demo Gemara the smoke script runs converts to a rules file with both demo rules", async () => {
-  const file = rulesFileSchema.parse(demoRulesFile());
+  const file = rulesFileSchema.parse(await demoRulesFile());
 
   expect(file.rules.map((rule) => rule.id)).toEqual([ordersRuleId, chatRuleId]);
   expect(file.watch.sourceAppIds).toEqual(["ai-portfolio-assistant"]);

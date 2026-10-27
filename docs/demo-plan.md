@@ -21,8 +21,8 @@ flowchart LR
 ## Steps
 
 1. **Describe:** the user talks to Claude with the `gemara` skill. It reads the schema for each document type they need, asks for every required field, and checks the result. Any Gemara type, several documents at once.
-2. **Convert:** upload the Gemara to `POST /rule-sets`. Code (no LLM) turns each control requirement into a Clef question, adds policy values, and saves the rules under a new UUID. A person can read them back with `GET /rule-sets/{uuid}`.
-3. **Decide:** the middleware sends each agent action to `POST /rule-sets/{uuid}/decide`. One Clef call scores every rule; code applies each rule's thresholds and the worst outcome wins.
+2. **Convert:** the skill's `convert_gemara` tool turns the Gemara into a rules file. Code (no LLM) turns each control requirement into a Clef question and adds policy values. The user pastes the file into the Sail extension's settings screen, which keeps it in Sail host storage. The engine stores nothing ([ADR 0007](adr/0007-stateless-engine-no-database.md)).
+3. **Decide:** the Sail extension sends each watched agent action, with the rules of every matching rule set, to `POST /engines/{id}/decide`. One Clef call scores every rule; code applies each rule's thresholds and the worst outcome wins. The decision comes back in the reply and goes to stdout as one JSON line.
 
 ## Decisions
 

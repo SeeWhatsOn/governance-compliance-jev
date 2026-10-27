@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  flagDuplicateRuleIds,
+  reviewAboveBlockMessage,
+  reviewNotAboveBlock,
+} from "./rule-checks.ts";
 
 // The rules file: what the Gemara skill hands back and the user pastes into the Sail settings screen.
 // `schemas/rules-file.schema.json` is generated from this schema, so both sides share one contract.
@@ -33,11 +38,14 @@ export const rulesFileSchema = z
             thresholds: z
               .object({ block: score, review: score })
               .strict()
+              .refine(reviewNotAboveBlock, reviewAboveBlockMessage)
               .describe("Scores at or above which the rule gives Block or Review"),
           })
           .strict(),
       )
-      .min(1),
+      .min(1)
+      .superRefine(flagDuplicateRuleIds)
+      .describe("Rule ids must be unique within the file"),
   })
   .strict()
   .meta({ title: "Jev rules file" });

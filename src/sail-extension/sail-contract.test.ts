@@ -70,6 +70,13 @@ test("the served UI carries no Node globals, which a browser doesn't have", asyn
   expect(ui).not.toContain("process.env");
 });
 
+test("the served UI calls no Bun APIs, which a browser doesn't have", async () => {
+  const ui = await Bun.file(join(dir, "ui.js")).text();
+
+  // A boolean, so a failure doesn't print the whole bundle.
+  expect(/\bBun\./.test(ui)).toBe(false);
+});
+
 test("the served UI bundles React's production build, not its larger development one", async () => {
   const ui = await Bun.file(join(dir, "ui.js")).text();
 

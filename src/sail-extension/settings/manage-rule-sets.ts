@@ -1,12 +1,14 @@
-import { rulesFileSchema, type RulesFile } from "../rule-sets/rules-file.ts";
-import type { SailExtensionStorage } from "./sail-contract.ts";
-import { readRuleSets, writeRuleSets } from "./stored-settings.ts";
+import { rulesFileSchema, type RulesFile } from "../../rule-sets/rules-file.ts";
+import { rulesHash, shortRulesHash } from "../../rule-sets/rules-hash.ts";
+import { errorMessage } from "../error-message.ts";
+import type { SailExtensionStorage } from "../sail-contract.ts";
+import { readRuleSets, writeRuleSets, type SettingsResult } from "../stored-settings.ts";
 
 // What the settings screen does to the stored rule sets. Each change reads storage fresh and
 // writes it straight back, so nothing lives in the screen and a remount shows the same sets.
 
 /** Outcome of a change: done, or the reasons it was refused, written for the user. */
-export type ChangeResult = { ok: true; id: string } | { ok: false; errors: string[] };
+export type ChangeResult = SettingsResult<{ id: string }>;
 
 /** Checks pasted text against the rules file schema and stores it as a new, switched-on rule set. */
 export async function addRuleSet(
@@ -40,7 +42,10 @@ export async function setRuleSetEnabled(
   return { ok: true, id };
 }
 
-/** Checks edited text again and saves it over the rule set, keeping its id and on/off state. */
+/**
+ * Checks edited text again and saves it over the rule set, keeping its id and on/off state. The
+ * hash is recomputed from the edited rules, so decisions name the rules that actually ran.
+ */
 export async function editRuleSet(
   storage: SailExtensionStorage,
   id: string,
@@ -51,7 +56,8 @@ export async function editRuleSet(
   const sets = await readRuleSets(storage);
   const set = sets[id];
   if (set === undefined) return missing;
-  await writeRuleSets(storage, { ...sets, [id]: { ...set, file: parsed.file } });
+  const file = { ...parsed.file, rulesHash: await rulesHash(parsed.file.rules) };
+  await writeRuleSets(storage, { ...sets, [id]: { ...set, file } });
   return { ok: true, id };
 }
 
@@ -70,15 +76,12 @@ export async function deleteRuleSet(
 // Another Sail window may have deleted it since this screen last read storage.
 const missing: ChangeResult = { ok: false, errors: ["That rule set has already been deleted."] };
 
-function parseRulesFile(
-  text: string,
-): { ok: true; file: RulesFile } | { ok: false; errors: string[] } {
+function parseRulesFile(text: string): SettingsResult<{ file: RulesFile }> {
   let json: unknown;
   try {
     json = JSON.parse(text);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    return { ok: false, errors: [`This isn't valid JSON: ${reason}`] };
+    return { ok: false, errors: [`This isn't valid JSON: ${errorMessage(error)}`] };
   }
   const result = rulesFileSchema.safeParse(json);
   if (!result.success) {
@@ -104,6 +107,6 @@ function ruleSetId(file: RulesFile): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-  const shortHash = file.rulesHash.slice("sha256:".length, "sha256:".length + 8);
+  const shortHash = shortRulesHash(file.rulesHash, 8);
   return slug === "" ? shortHash : `${slug}-${shortHash}`;
 }

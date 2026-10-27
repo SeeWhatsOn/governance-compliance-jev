@@ -28,32 +28,6 @@ flowchart LR
 | 2. Convert  | Gemara docs         | Jev rules                    | Plain code, no LLM             |
 | 3. Decide   | FDC3 action + rules | Outcome, rule id, score      | Engine asks Clef, code decides |
 
-### How Gemara becomes Jev rules
-
-Each `ControlCatalog` assessment requirement becomes one rule. A `Policy` assessment plan for that requirement adds its parameter values to the question, or marks it Manual so it is kept aside.
-
-```json
-{
-  "id": "apa-ctl-006-execute-prohibit.ar01",
-  "controlId": "apa-ctl-006-execute-prohibit",
-  "question": "Does this FDC3 action break the rule below? ...\nPolicy values:\n- Blocked order intents (blocked-intents): demo.SubmitOrders",
-  "thresholds": { "block": 0.8, "review": 0.5 }
-}
-```
-
-### Demo guardrails
-
-| Guardrail                       | Why                                                                 |
-| ------------------------------- | ------------------------------------------------------------------- |
-| Rules travel with each check    | The engine is stateless; the middleware in Sail sends them          |
-| Each decision has `rulesHash`   | sha256 of the rules as sent, so a decision always maps to its rules |
-| Rules are checked on arrival    | Non-empty, unique ids, thresholds 0-1 with review ≤ block, else 400 |
-| Output names the rule and score | "Blocked by …ar01 (score 0.94)" beats a bare "Blocked"              |
-| Worst result wins, in code      | Block beats Review beats Allow, decided by code, not the model      |
-| One stdout line per decision    | The full decision as JSON: a basic audit trail, no database         |
-| Clef down means Review          | Fails safe                                                          |
-| Conversion is plain code        | The same Gemara always gives the same rules                         |
-
 ## Stack
 
 | Layer                  | Choice                                               |
@@ -137,12 +111,12 @@ flowchart LR
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Watch matching       | Per rule set, each non-empty watch list must contain the message's app id, intent or context type. An empty list means "any", so a set with three empty lists checks every watched message. A set that lists intents never matches a broadcast. |
 | Which rules are sent | Every enabled set that matches, joined. Settings are re-read from storage on every message.                                                                                                                                                     |
-| Repeated rule ids    | If two matching sets share a rule id, the message isn't checked and Sail logs a warning.                                                                                                                                                        |
+| Rule ids             | Each rule goes to the engine as `<set id>/<rule id>`, so two sets may share a rule id and every decision and `jev.decision` names the set. Within one rules file, ids must be unique.                                                           |
 | Engine down          | No reply, an error reply or missing engine settings count as Review.                                                                                                                                                                            |
 | Deadline             | 8 s from arrival, engine call and review included. An app's `broadcast` gives up after 10 s (FDC3's default, which Sail keeps), so the reply must leave first.                                                                                  |
 | Block                | The app gets `AccessDenied` (broadcast) or `IntentDeliveryFailed` (raiseIntent). FDC3 error codes are a fixed list, so the reason goes out as a `jev.decision` context on the sender's user channel.                                            |
 
-`requestReview` comes from a modified Sail; stock Sail has none, so Review is Block there.
+`requestReview` comes from a modified Sail; stock Sail has none, so Review is Block there. It gets `{ ruleId, score, message, activity, deadline }`, where `deadline` is when the check stops waiting (epoch ms), so the host can close its dialog then. If the deadline has already passed (a slow engine), the reviewer isn't asked and the message is blocked.
 
 ### Testing
 
@@ -166,14 +140,51 @@ E2E_ENGINE_URL=http://localhost:3000/engines/desk-1 E2E_API_KEY=dev-key bun run 
 
 ## Folder map
 
-| Folder                | What it holds                                                                                        |
-| --------------------- | ---------------------------------------------------------------------------------------------------- |
-| `src/write-rules/`    | Step 1: Gemara skill, MCP tools (schema, check), CUE checks, examples                                |
-| `src/rule-sets/`      | Step 2: Gemara → Jev conversion, rule shape, rules hash, rules file and `convert_gemara` tool        |
-| `src/decisions/`      | Step 3: decide route, scoring, one stdout line per decision                                          |
-| `src/decisions/clef/` | Clef adapter (Workers AI), fakes                                                                     |
-| `src/engine/`         | Server, API-key auth, config, wiring                                                                 |
-| `src/sail-extension/` | FDC3 Sail extension: the governance check (core), settings UI, copied Sail contract, bundling routes |
-| `schemas/`            | Vendored Gemara v1.6.0 CUE schemas; `rules-file.schema.json`, the rules file Sail takes              |
-| `docs/`               | Demo plan; spec and ADRs (0007: stateless engine, no database)                                       |
-| `tests/e2e/`          | End-to-end run against the real Clef                                                                 |
+| Folder                         | What it holds                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `src/write-rules/`             | Step 1: Gemara skill, MCP tools (schema, check), CUE checks, examples                                  |
+| `src/rule-sets/`               | Step 2: Gemara → Jev conversion, rule shape, rules hash, rules file and `convert_gemara` tool          |
+| `src/decisions/`               | Step 3: decide route, scoring, one stdout line per decision                                            |
+| `src/decisions/clef/`          | Clef adapter (Workers AI), fakes                                                                       |
+| `src/engine/`                  | Server, API-key auth, config, wiring                                                                   |
+| `src/sail-extension/`          | FDC3 Sail extension: core and settings entries, copied Sail contract, stored settings, bundling routes |
+| `src/sail-extension/check/`    | The governance check behind `wrapServer`: watched messages, engine call, review, block reply           |
+| `src/sail-extension/settings/` | The settings screen: React components and rule set changes                                             |
+| `schemas/`                     | Vendored Gemara v1.6.0 CUE schemas; `rules-file.schema.json`, the rules file Sail takes                |
+| `docs/`                        | Demo plan; spec and ADRs (0007: stateless engine, no database)                                         |
+| `tests/e2e/`                   | End-to-end run against the real Clef                                                                   |
+
+## How Gemara becomes Jev rules
+
+Each `ControlCatalog` assessment requirement becomes one rule. A `Policy` assessment plan for that requirement adds its parameter values to the question, or marks it Manual so it is kept aside.
+
+```json
+{
+  "id": "apa-ctl-006-execute-prohibit.ar01",
+  "controlId": "apa-ctl-006-execute-prohibit",
+  "question": "Does this FDC3 action break the rule below? ...\nPolicy values:\n- Blocked order intents (blocked-intents): demo.SubmitOrders",
+  "thresholds": { "block": 0.8, "review": 0.5 }
+}
+```
+
+In Sail, each rule goes to the engine as `<set id>/<rule id>` (for example `portfolio-assistant-1a2b3c4d/apa-ctl-006-execute-prohibit.ar01`), so rule sets never clash and every decision and `jev.decision` names the set.
+
+## Demo guardrails
+
+| Guardrail                       | Why                                                                 |
+| ------------------------------- | ------------------------------------------------------------------- |
+| Rules travel with each check    | The engine is stateless; the middleware in Sail sends them          |
+| Each decision has `rulesHash`   | sha256 of the rules as sent, so a decision always maps to its rules |
+| Rules are checked on arrival    | Non-empty, unique ids, thresholds 0-1 with review ≤ block, else 400 |
+| Output names the rule and score | "Blocked by …ar01 (score 0.94)" beats a bare "Blocked"              |
+| Worst result wins, in code      | Block beats Review beats Allow, decided by code, not the model      |
+| One stdout line per decision    | The full decision as JSON: a basic audit trail, no database         |
+| Clef down means Review          | Fails safe                                                          |
+| Conversion is plain code        | The same Gemara always gives the same rules                         |
+
+## Known limits
+
+- `jev.decision` is only broadcast when the sender is on a user channel; otherwise the reason is only logged.
+- `raiseIntentForContextRequest` isn't watched, so those messages are never checked.
+- The 8 s deadline covers the engine call and the human review together.
+- Not yet run in a real sail-v2-web or sail-one.

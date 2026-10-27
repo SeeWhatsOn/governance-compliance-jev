@@ -5,15 +5,18 @@ import type {
   FDC3ServerInstance,
   ReceivableMessage,
   SailExtensionStorage,
-} from "./sail-contract.ts";
-import { ENGINE_SETTINGS_KEY, RULE_SETS_KEY, type StoredRuleSet } from "./stored-settings.ts";
+} from "../sail-contract.ts";
+import { ENGINE_SETTINGS_KEY, RULE_SETS_KEY, type StoredRuleSet } from "../stored-settings.ts";
 
 // Test-only: a fake Sail instance and a fake engine behind `fetch`, to drive the check through
 // the seam Sail uses, `wrapServer(instance, ctx).receive(message, from)`.
 
+/** The instance id of the app whose messages the tests send: the AI agent. */
 export const agent = "agent-instance";
+/** The instance id of an app on the agent's channel that listens for `jev.decision`. */
 export const listener = "watcher-instance";
 
+/** A message the check posted through Sail, and the instance it went to. */
 export type Posted = { message: Record<string, unknown>; to: string };
 
 function fakeInstance() {
@@ -84,7 +87,7 @@ export function ruleSet(
 
 const engineSettings = { engineId: "desk-1", apiKey: "dev-key" };
 
-/** A `/decide` reply naming rule ar01. */
+/** A `/decide` reply naming rule ar01 of the default set "all". */
 export function decision(outcome: "Allow" | "Review" | "Block", score: number, message: string) {
   return {
     decisionId: "dec-1",
@@ -95,7 +98,7 @@ export function decision(outcome: "Allow" | "Review" | "Block", score: number, m
     correlationId: "req-1",
     decidedAt: "2026-10-27T00:00:00.000Z",
     clef: { model: "clef-fake", status: "answered" },
-    rules: [{ ruleId: "ar01", controlId: "c01", score, outcome }],
+    rules: [{ ruleId: "all/ar01", controlId: "c01", score, outcome }],
   };
 }
 
@@ -115,6 +118,7 @@ function fakeEngine(reply: (init?: RequestInit) => Response | Promise<Response>)
   return { fetch: fetchFn as FetchLike, calls };
 }
 
+/** A watched `raiseIntentRequest`: the agent submits an order to the order blotter. */
 export const raiseIntent = {
   type: "raiseIntentRequest",
   meta: { requestUuid: "req-1", timestamp: "2026-10-27T00:00:00.000Z" },
@@ -125,6 +129,7 @@ export const raiseIntent = {
   },
 };
 
+/** A watched `broadcastRequest`: the agent broadcasts an instrument on its channel. */
 export const broadcast = {
   type: "broadcastRequest",
   meta: { requestUuid: "req-2", timestamp: "2026-10-27T00:00:00.000Z" },

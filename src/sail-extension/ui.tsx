@@ -1,7 +1,7 @@
 // The settings screen Sail imports from `/sail-extension/ui.js`, in the browser only.
 // React is bundled in, and the screen draws into its own root, so it never meets Sail's React.
 import { createRoot } from "react-dom/client";
-import { ConfigScreen } from "./ConfigScreen.tsx";
+import { ConfigScreen } from "./settings/ConfigScreen.tsx";
 import { extensionId, extensionTitle } from "./extension-id.ts";
 import {
   SAIL_CONFIG_UI,
@@ -26,5 +26,3 @@ export const governanceExtensionUI: SailExtensionUI = {
   ConfigScreen,
   mount,
 };
-
-export default governanceExtensionUI;

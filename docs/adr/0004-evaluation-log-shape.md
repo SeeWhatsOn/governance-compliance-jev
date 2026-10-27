@@ -1,6 +1,8 @@
 # 4. Evaluation log shape for decisions
 
-Date: 2026-10-23 · Status: Accepted · Issue: #8
+Date: 2026-10-23 · Status: Partly superseded by [ADR 0007](0007-stateless-engine-no-database.md) · Issue: #8
+
+> **Partly superseded** by [ADR 0007](0007-stateless-engine-no-database.md): decisions are now one JSON line on stdout, not evaluation logs stored in SQLite.
 
 ## Context
 

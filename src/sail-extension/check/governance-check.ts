@@ -1,9 +1,9 @@
 import { activeRules } from "./active-rules.ts";
 import { blockMessage } from "./block-reply.ts";
 import { askEngine, type FetchLike } from "./engine-client.ts";
-import { settleVerdict, type Expiry, type GovernanceContext } from "./review-hook.ts";
-import { applyExtensions, type FDC3ServerInstance } from "./sail-contract.ts";
-import { readEngineSettings, readRuleSets } from "./stored-settings.ts";
+import { settleVerdict, type Deadline, type GovernanceContext } from "./review-hook.ts";
+import { applyExtensions, type FDC3ServerInstance } from "../sail-contract.ts";
+import { readEngineSettings, readRuleSets } from "../stored-settings.ts";
 import { watchedActivity } from "./watched-activity.ts";
 
 // The check behind `wrapServer`: each watched message waits for the engine (and a reviewer, on
@@ -29,14 +29,18 @@ export type GovernanceCheckOptions = {
 /** A deadline that both aborts the engine call and ends a review wait. */
 function startDeadline(ms: number) {
   const controller = new AbortController();
+  const at = Date.now() + ms;
+  let passed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const expiry: Expiry = new Promise((resolve) => {
+  const expiry: Deadline["expiry"] = new Promise((resolve) => {
     timer = setTimeout(() => {
+      passed = true;
       controller.abort(new Error(`no answer within ${ms} ms`));
       resolve("expired");
     }, ms);
   });
-  return { signal: controller.signal, expiry, stop: () => clearTimeout(timer) };
+  const deadline: Deadline = { at, passed: () => passed, expiry };
+  return { signal: controller.signal, deadline, stop: () => clearTimeout(timer) };
 }
 
 /** Wraps Sail's instance so watched messages are checked by the engine before Sail handles them. */
@@ -55,15 +59,8 @@ export function wrapWithGovernanceCheck(
 
     const active = activeRules(await readRuleSets(ctx.storage), watched);
     if (active.kind === "none") return instance.receive(message, from);
-    if (active.kind === "duplicateIds") {
-      instance.log(
-        `[jev] Not checked: rule ids ${active.ruleIds.join(", ")} appear in more than one ` +
-          `active rule set. Turn one set off or rename the rules.`,
-      );
-      return instance.receive(message, from);
-    }
 
-    const deadline = startDeadline(deadlineMs);
+    const clock = startDeadline(deadlineMs);
     try {
       const verdict = await askEngine({
         engineBaseUrl: options.engineBaseUrl,
@@ -71,13 +68,13 @@ export function wrapWithGovernanceCheck(
         rules: active.rules,
         activity: watched.activity,
         fetch: fetchFn,
-        signal: deadline.signal,
+        signal: clock.signal,
       });
       const settled = await settleVerdict(
         verdict,
         watched.activity,
         ctx.requestReview,
-        deadline.expiry,
+        clock.deadline,
       );
       if (settled.allow) return instance.receive(message, from);
       instance.log(
@@ -85,7 +82,7 @@ export function wrapWithGovernanceCheck(
       );
       return blockMessage(instance, watched, from, settled.reason);
     } finally {
-      deadline.stop();
+      clock.stop();
     }
   }
 

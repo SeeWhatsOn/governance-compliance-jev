@@ -168,18 +168,18 @@ flowchart TD
 
 ### REST API (synchronous, JSON)
 
-| Method | Path                                                                     | Purpose                                                                                |
-| ------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| GET    | `/engines/{engineId}`                                                    | Engine info: ID, version, live bundle count, Clef model                                |
-| POST   | `/engines/{engineId}/gemara`                                             | Submit Gemara JSON. Validates, converts, returns draft bundle versions and their tests |
-| GET    | `/engines/{engineId}/rule-bundles`                                       | List bundles and their live versions                                                   |
-| GET    | `/engines/{engineId}/rule-bundles/{bundleId}/versions/{version}`         | One version in full                                                                    |
-| POST   | `/engines/{engineId}/rule-bundles/{bundleId}/versions/{version}/approve` | Approve a draft; records approver and time; makes it live                              |
-| POST   | `/engines/{engineId}/rule-bundles/{bundleId}/versions/{version}/reject`  | Reject with a reason                                                                   |
-| POST   | `/engines/{engineId}/rule-bundles/{bundleId}/retire`                     | Stop enforcing; history kept                                                           |
-| POST   | `/engines/{engineId}/decisions`                                          | Decide on one FDC3 activity                                                            |
-| GET    | `/engines/{engineId}/decisions/{decisionId}`                             | Fetch one decision and its evaluation log                                              |
-| GET    | `/engines/{engineId}/decisions`                                          | Query by control, outcome, date range                                                  |
+| Method | Path                                                                     | Purpose                                                                                     |
+| ------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| GET    | `/engines/{engineId}`                                                    | Engine info: ID, version, live bundle count, Clef model                                     |
+| POST   | `/engines/{engineId}/gemara`                                             | Submit Gemara JSON. Validates, converts, returns draft bundle versions and their tests      |
+| GET    | `/engines/{engineId}/rule-bundles`                                       | List bundles and their live versions                                                        |
+| GET    | `/engines/{engineId}/rule-bundles/{bundleId}/versions/{version}`         | One version in full                                                                         |
+| POST   | `/engines/{engineId}/rule-bundles/{bundleId}/versions/{version}/approve` | Approve a draft; records approver and time; makes it live                                   |
+| POST   | `/engines/{engineId}/rule-bundles/{bundleId}/versions/{version}/reject`  | Reject with a reason                                                                        |
+| POST   | `/engines/{engineId}/rule-bundles/{bundleId}/retire`                     | Stop enforcing; history kept                                                                |
+| POST   | `/engines/{engineId}/decisions`                                          | Decide on one FDC3 activity                                                                 |
+| GET    | `/engines/{engineId}/decisions/{decisionId}`                             | Fetch one decision and its evaluation log. _Superseded: engine is stateless, see ADR 0007._ |
+| GET    | `/engines/{engineId}/decisions`                                          | Query by control, outcome, date range. _Superseded: engine is stateless, see ADR 0007._     |
 
 **Decision request** carries: source app ID, intent name (or `broadcast`), FDC3 context object, optional target app, and a caller-supplied correlation ID.
 
@@ -355,16 +355,16 @@ No existing codebase yet. The `apa-ctl-006` prototype rule bundle and its six pa
 
 ## Decisions since the spec
 
-| Question        | Decision                                                          |
-| --------------- | ----------------------------------------------------------------- |
-| API auth        | Static API key per caller (bearer token, env)                     |
-| Who may approve | Only the control's owner, checked by the engine                   |
-| Agent app IDs   | In Gemara policy                                                  |
-| Gemara version  | v1.6.0, validated with the official `cue` CLI; input is JSON only |
-| CEL library     | `@bufbuild/cel`                                                   |
-| Storage         | SQLite via `bun:sqlite`                                           |
-| Hosting         | Docker on Fly.io, Litestream backups to R2 (ADR 0006)             |
-| Health check    | Public `GET /health`, status only, outside `/engines/{engineId}`  |
+| Question        | Decision                                                                                                               |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| API auth        | Static API key per caller (bearer token, env)                                                                          |
+| Who may approve | Only the control's owner, checked by the engine                                                                        |
+| Agent app IDs   | In Gemara policy                                                                                                       |
+| Gemara version  | v1.6.0, validated with the official `cue` CLI; input is JSON only                                                      |
+| CEL library     | `@bufbuild/cel`                                                                                                        |
+| Storage         | SQLite via `bun:sqlite`. _Superseded: engine is stateless, see ADR 0007._                                              |
+| Hosting         | Docker on Fly.io, Litestream backups to R2 (ADR 0006). _Superseded: engine is stateless, see ADR 0007: no Litestream._ |
+| Health check    | Public `GET /health`, status only, outside `/engines/{engineId}`                                                       |
 
 ## Reference material
 

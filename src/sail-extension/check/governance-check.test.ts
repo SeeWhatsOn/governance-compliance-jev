@@ -10,7 +10,7 @@ import {
   setup,
 } from "./check-test-harness.ts";
 import type { ReviewDetails } from "./review-hook.ts";
-import { ENGINE_SETTINGS_KEY } from "./stored-settings.ts";
+import { ENGINE_SETTINGS_KEY } from "../stored-settings.ts";
 
 // Allow, Block and Review at the seam Sail uses, with a fake engine and a fake Sail instance.
 
@@ -24,7 +24,7 @@ test("Allow: the engine gets the rules and the activity, and the message goes on
       url: "http://engine.test/engines/desk-1/decide",
       headers: expect.any(Headers),
       body: {
-        rules: ruleSet("all", {}).file.rules,
+        rules: ruleSet("all", {}).file.rules.map((rule) => ({ ...rule, id: "all/ar01" })),
         activity: {
           kind: "raiseIntent",
           sourceAppId: "ai-portfolio-assistant",
@@ -60,7 +60,7 @@ test("Block: Sail never sees it, the sender gets an FDC3 error, and the reason g
   const reason = {
     type: "jev.decision",
     outcome: "Block",
-    rule: "ar01",
+    rule: "all/ar01",
     score: 0.94,
     message: "Blocked by ar01 (score 0.94).",
     correlationId: "req-1",
@@ -110,14 +110,33 @@ test("Review: the host's reviewer sees the rule and the action, and Allow sends 
 
   expect(asked).toEqual([
     {
-      ruleId: "ar01",
+      ruleId: "all/ar01",
       score: 0.6,
       message: "Review: ar01 (score 0.60).",
       activity: expect.objectContaining({ kind: "raiseIntent", intent: "demo.SubmitOrders" }),
+      deadline: expect.any(Number),
     },
   ]);
   expect(forwarded).toEqual([raiseIntent]);
   expect(posted).toEqual([]);
+});
+
+test("Review: the reviewer is told when the check's deadline passes, so the host can close its dialog", async () => {
+  const asked: ReviewDetails[] = [];
+  const { wrapped } = setup({
+    engine: reviewDecision,
+    requestReview: async (details) => {
+      asked.push(details);
+      return { outcome: "Allow" };
+    },
+    deadlineMs: 5_000,
+  });
+  const before = Date.now();
+
+  await wrapped.receive(raiseIntent, agent);
+
+  expect(asked[0]?.deadline).toBeGreaterThanOrEqual(before + 5_000);
+  expect(asked[0]?.deadline).toBeLessThanOrEqual(Date.now() + 5_000);
 });
 
 test("Review: the reviewer's Block refuses it, with their note in the reason", async () => {
@@ -131,7 +150,7 @@ test("Review: the reviewer's Block refuses it, with their note in the reason", a
   expect(forwarded).toEqual([]);
   expect(decisionEvents(posted)[0]?.message.payload).toMatchObject({
     context: {
-      rule: "ar01",
+      rule: "all/ar01",
       message: "Review: ar01 (score 0.60). Blocked in review. Not during market close.",
     },
   });
@@ -189,16 +208,42 @@ test("an engine error reply with no review hook is Block", async () => {
 
   expect(forwarded).toEqual([]);
   expect(decisionEvents(posted)[0]?.message.payload).toMatchObject({
-    context: {
-      rule: null,
-      score: null,
-      message: "Engine unreachable: HTTP 400. Blocked: Sail has no review step.",
-    },
+    context: { rule: null, score: null },
   });
 });
 
+// Every failure still goes to Review, but the reason says what to fix.
+test.each([
+  [
+    400,
+    { error: "Bad decision request. rules.0.thresholds: review must not be above block" },
+    "Engine refused the rules: Bad decision request. rules.0.thresholds: review must not be above block.",
+  ],
+  [401, { error: "Unauthorized" }, "Engine refused the API key: check it in the settings."],
+  [403, { error: "Forbidden" }, "Engine refused the API key: check it in the settings."],
+  [404, { error: "Not found" }, "Engine ID not found: check it in the settings."],
+  [500, { error: "boom" }, "Engine error: HTTP 500."],
+])(
+  "an HTTP %i reply goes to Review with a reason that says what to fix",
+  async (status, body, reason) => {
+    const asked: ReviewDetails[] = [];
+    const { wrapped } = setup({
+      engine: () => Response.json(body, { status }),
+      requestReview: async (details) => {
+        asked.push(details);
+        return { outcome: "Allow" };
+      },
+    });
+
+    await wrapped.receive(raiseIntent, agent);
+
+    expect(asked[0]?.message).toBe(reason);
+  },
+);
+
 test("an engine slower than the deadline is cut off, and with no time left to review, blocked", async () => {
   let signal: AbortSignal | undefined;
+  let reviews = 0;
   const { wrapped, forwarded, posted } = setup({
     // Like `fetch`, the fake gives up when the request is aborted.
     engine: (init) =>
@@ -206,13 +251,18 @@ test("an engine slower than the deadline is cut off, and with no time left to re
         signal = init?.signal ?? undefined;
         signal?.addEventListener("abort", () => reject(signal?.reason));
       }),
-    requestReview: () => new Promise(() => {}),
+    requestReview: () => {
+      reviews += 1;
+      return new Promise(() => {});
+    },
     deadlineMs: 20,
   });
 
   await wrapped.receive(raiseIntent, agent);
 
   expect(signal?.aborted).toBe(true);
+  // The deadline has passed, so no reviewer is asked a question no answer can reach in time.
+  expect(reviews).toBe(0);
   expect(forwarded).toEqual([]);
   expect(decisionEvents(posted)[0]?.message.payload).toMatchObject({
     context: { message: "Engine unreachable: no answer within 20 ms. Blocked: review timed out." },

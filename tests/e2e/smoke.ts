@@ -1,4 +1,4 @@
-import type { Outcome } from "../../src/decisions/decide.ts";
+import type { Outcome } from "../../src/decisions/outcome.ts";
 import { actions, decide, demoRulesFile } from "./e2e-gemara.ts";
 import { e2eSkipReason, startE2eTarget } from "./e2e-target.ts";
 
@@ -24,7 +24,7 @@ const expected: [keyof typeof actions, Outcome][] = [
 
 try {
   console.log(`Engine: ${target.engineUrl}`);
-  const { rules, rulesHash } = demoRulesFile();
+  const { rules, rulesHash } = await demoRulesFile();
   console.log(`Rules: ${rules.map((rule) => rule.id).join(", ")} (${rulesHash})\n`);
 
   const rows = [];

@@ -1,3 +1,4 @@
+import type { Outcome } from "../../decisions/outcome.ts";
 import { errorMessage } from "../error-message.ts";
 import type { EngineVerdict, RuleVerdict } from "./engine-client.ts";
 import type { SailExtensionContext } from "../sail-contract.ts";
@@ -23,7 +24,7 @@ export type ReviewDetails = {
 };
 
 /** The reviewer's choice, with an optional note. */
-export type ReviewAnswer = { outcome: "Allow" | "Block"; note?: string };
+export type ReviewAnswer = { outcome: Exclude<Outcome, "Review">; note?: string };
 
 /** Asks a person to Allow or Block an action the rules sent to Review. */
 export type ReviewHook = (details: ReviewDetails) => Promise<ReviewAnswer>;

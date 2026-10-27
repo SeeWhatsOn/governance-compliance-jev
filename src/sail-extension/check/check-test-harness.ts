@@ -1,3 +1,4 @@
+import type { Outcome } from "../../decisions/outcome.ts";
 import type { FetchLike } from "./engine-client.ts";
 import { wrapWithGovernanceCheck, type GovernanceCheckOptions } from "./governance-check.ts";
 import type { ReviewHook } from "./review-hook.ts";
@@ -88,7 +89,7 @@ export function ruleSet(
 const engineSettings = { apiKey: "dev-key" };
 
 /** A `/decide` reply naming rule ar01 of the default set "all". */
-export function decision(outcome: "Allow" | "Review" | "Block", score: number, message: string) {
+export function decision(outcome: Outcome, score: number, message: string) {
   return {
     decisionId: "dec-1",
     rulesHash: `sha256:${"b".repeat(64)}`,

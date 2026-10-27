@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { closeClients, connect } from "../mcp-tool/mcp-test-client";
-import { registerSubmitGemaraTool } from "../../rule-sets/submit-gemara-tool";
+import { registerConvertGemaraTool } from "../../rule-sets/convert-gemara-tool";
 
 // The chat itself is not tested; this keeps the skill and the MCP server in step.
 
@@ -12,7 +12,7 @@ test("every MCP tool the Gemara skill names is served by the Gemara MCP server",
   const skill = await Bun.file(SKILL_FILE).text();
   const named = [...skill.matchAll(/mcp__gemara__([a-z_]+)/g)].map((match) => match[1] ?? "");
   // All three tools, as start-mcp-server.ts registers them.
-  const mcp = await connect((server) => registerSubmitGemaraTool(server, undefined));
+  const mcp = await connect(registerConvertGemaraTool);
   const served = (await mcp.listTools()).tools.map((tool) => tool.name);
 
   expect(named.length).toBeGreaterThan(0);

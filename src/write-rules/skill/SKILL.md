@@ -1,7 +1,7 @@
 ---
 name: gemara
-description: Turn governance described in plain English into validated Gemara documents of any type (control catalog, policy, guidance, threat or risk catalog, and more), asking the user for every required field. Use when someone wants to write governance, a rule, a control, a policy or any Gemara document, or wants it sent to the engine as a rule set.
-allowed-tools: mcp__gemara__gemara_schema mcp__gemara__check_gemara mcp__gemara__submit_gemara
+description: Turn governance described in plain English into validated Gemara documents of any type (control catalog, policy, guidance, threat or risk catalog, and more), asking the user for every required field. Use when someone wants to write governance, a rule, a control, a policy or any Gemara document, or wants a rules file to paste into Sail.
+allowed-tools: mcp__gemara__gemara_schema mcp__gemara__check_gemara mcp__gemara__convert_gemara
 ---
 
 # Gemara
@@ -21,7 +21,7 @@ Work out which Gemara document types the user needs, and confirm the list with t
 | How bad it would be                           | `RiskCatalog`       |
 | The actions or systems being governed         | `CapabilityCatalog` |
 
-If the rules are going to the engine, they need a `ControlCatalog`. Add a `Policy` when rules have limits or lists (blocked intents, a review threshold).
+If the rules are going into Sail, they need a `ControlCatalog`. Add a `Policy` when rules have limits or lists (blocked intents, a review threshold).
 
 Done when the user has confirmed the list.
 
@@ -36,6 +36,8 @@ For a `ControlCatalog`, write each assessment requirement as one testable senten
 - **Tighten it**: name a limit and put its value in the Policy as an assessment-plan parameter.
 - **Mark it manual**: give its Policy assessment plan an evaluation method with `mode: "Manual"`. The engine keeps it aside and never runs it.
 
+Name the FDC3 parts exactly where the user gives them: the app id in the Policy's in-scope technologies (`ai-portfolio-assistant`), intents (`demo.SubmitOrders`) and context types (`fdc3.chat.message`) in the requirement text or Policy values. The rules file's watch list is suggested from them.
+
 Ids are stable lower-kebab-case (`apa-ctl-006-execute-prohibit`). Every document sets `metadata.type` and `metadata.gemara-version: "1.6.0"`. When one document points at another (a Policy importing a catalog), the ids must match.
 
 Done when every required field of every document has come from the user.
@@ -46,8 +48,10 @@ Call `mcp__gemara__check_gemara` with all the documents. On `isError`, each erro
 
 Done when the check passes.
 
-## 4. Show and send
+## 4. Show and hand over the rules file
 
 Show a short table per document: type, id, title, and its main entries (controls and requirements, or policy owner and values). Offer the JSON.
 
-When the user asks to send it to the engine, call `mcp__gemara__submit_gemara` with the checked documents and a short name. Show the rule set UUID it returns and the rules, and say the middleware calls `POST /engines/{engineId}/rule-sets/{ruleSetId}/decide` with that UUID. On `isError`, fix what it names, as in step 3, or show the error if no engine is configured.
+Then call `mcp__gemara__convert_gemara` with the checked documents and a short name. It checks and converts them on this machine; nothing is sent to the engine. On `isError`, fix what it names, as in step 3.
+
+Show the rules file it returns, in full, as one JSON block. Under it, show a table of the rules (id, thresholds) and the suggested `watch` list. Then say: paste this file into the governance extension's settings screen in Sail, and check the watch list there before saving.

@@ -13,7 +13,7 @@ const openClients: Client[] = [];
 
 /**
  * Connect an MCP client to a fresh in-process Gemara MCP server. `addTools` registers extra tools
- * (e.g. `submit_gemara`) the way `start-mcp-server.ts` does. Close it with `closeClients`.
+ * (e.g. `convert_gemara`) the way `start-mcp-server.ts` does. Close it with `closeClients`.
  */
 export async function connect(addTools: (server: McpServer) => void = () => {}): Promise<Client> {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();

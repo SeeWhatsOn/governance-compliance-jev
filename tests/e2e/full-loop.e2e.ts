@@ -5,7 +5,7 @@ import {
   chatOnlyCatalog,
   chatRuleId,
   decide,
-  ordersAndChatCatalog,
+  demoRulesFile,
   ordersGemara,
   ordersRuleId,
   rulesFrom,
@@ -24,7 +24,9 @@ const e2e = test.skipIf(skipReason !== null);
 
 let target: E2eTarget;
 const ordersRules: JevRule[] = rulesFrom(ordersGemara);
-const twoRules: JevRule[] = rulesFrom([ordersAndChatCatalog(), ordersGemara[1]]);
+// The two-rule case uses the rules file `convert_gemara` hands back, as pasted into Sail.
+const demoFile = demoRulesFile();
+const twoRules: JevRule[] = demoFile.rules;
 const chatOnlyRules: JevRule[] = rulesFrom([chatOnlyCatalog()]);
 
 beforeAll(() => {
@@ -67,6 +69,7 @@ e2e(
   async () => {
     const decision = await decide(target, twoRules, actions.tradeTipInChat);
 
+    expect(decision.rulesHash).toBe(demoFile.rulesHash);
     expect(decision.rules.map((rule) => rule.ruleId).toSorted()).toEqual(
       [chatRuleId, ordersRuleId].toSorted(),
     );

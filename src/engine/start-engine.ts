@@ -1,6 +1,6 @@
 import type { BunRequest, Server } from "bun";
 import { sailExtensionRoutes } from "../sail-extension/extension-routes.ts";
-import { callerFor } from "./api-key-auth.ts";
+import { hasApiKey } from "./api-key-auth.ts";
 import type { EngineConfig } from "./engine-config.ts";
 import type { EngineDeps } from "./engine-deps.ts";
 import { notFound, type EngineRoute, type RouteMethod } from "./engine-routes.ts";
@@ -23,7 +23,7 @@ function unauthorised(): Response {
   );
 }
 
-// Any origin: callers prove who they are with a bearer key, never a cookie, so CORS adds no access.
+// Any origin: the only credential is a bearer key, never a cookie, so CORS adds no access.
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, POST, OPTIONS",
@@ -36,21 +36,15 @@ function withCors(res: Response): Response {
   return res;
 }
 
-/** Turns feature routes into Bun routes under `/engines/:engineId`. */
+/** Turns feature routes into Bun routes, each behind the API key when one is set. */
 function toBunRoutes(routes: EngineRoute[], config: EngineConfig, deps: EngineDeps): BunRoutes {
   const bunRoutes: BunRoutes = {};
   for (const route of routes) {
-    const fullPath = `/engines/:engineId${route.path}`;
-    const methods = (bunRoutes[fullPath] ??= {});
-    const handle: BunHandler = (req) => {
-      // Auth before the engine ID check, so callers without a key can't probe for IDs.
-      const caller = callerFor(req, config.apiKeys);
-      if (caller === null) return unauthorised();
-      const params: Record<string, string> = req.params;
-      // One engine per deployment: any other ID is a path that doesn't exist here.
-      if (params.engineId !== config.engineId) return notFound();
-      return route.handle(req, { params, caller, config, deps });
-    };
+    const methods = (bunRoutes[route.path] ??= {});
+    const handle: BunHandler = (req) =>
+      hasApiKey(req, config.apiKey)
+        ? route.handle(req, { params: req.params, deps })
+        : unauthorised();
     if (!route.cors) {
       methods[route.method] = handle;
       continue;
@@ -73,10 +67,14 @@ export function startEngine({
     port: config.port,
     routes: {
       ...toBunRoutes(routes, config, deps),
-      // Public so the host can check it without a key: only a status, no engine ID or other detail.
-      "/health": { GET: () => Response.json({ status: "ok" }) },
+      // Public so the host can check it without a key. The Clef model is the one the running client
+      // is pinned to, so it can't drift from what decisions use.
+      "/health": {
+        GET: () =>
+          Response.json({ status: "ok", version: config.version, clefModel: deps.clef.model }),
+      },
       ...sailExtensionRoutes(),
     },
-    fetch: (req) => (callerFor(req, config.apiKeys) === null ? unauthorised() : notFound()),
+    fetch: () => notFound(),
   });
 }

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { actions, decide, ordersGemara, rulesFrom, sendDecide } from "./e2e-gemara.ts";
-import { e2eSkipReason, startE2eTarget, type E2eTarget } from "./e2e-target.ts";
+import { e2eSkipReason, e2eTargetHasKey, startE2eTarget, type E2eTarget } from "./e2e-target.ts";
 
 // e2e: what goes wrong, on a real server with the real Clef client. Bad rules, bad calls, and Clef
 // failing (an in-process engine pointed at a dead port, or given a 1 ms timeout).
@@ -8,6 +8,8 @@ import { e2eSkipReason, startE2eTarget, type E2eTarget } from "./e2e-target.ts";
 const skipReason = e2eSkipReason(process.env);
 if (skipReason) console.log(skipReason);
 const e2e = test.skipIf(skipReason !== null);
+// A deployed engine with no API key has no key to get wrong.
+const e2eWithKey = test.skipIf(skipReason !== null || !e2eTargetHasKey(process.env));
 // The Clef-failure engines run in-process, so they need no deployed engine.
 const { E2E_ENGINE_URL: _remote, ...localEnv } = process.env;
 
@@ -63,7 +65,7 @@ e2e("the engine keeps no decisions: there is no route to read one back", async (
   expect(res.status).toBe(404);
 });
 
-e2e("a wrong API key is 401", async () => {
+e2eWithKey("a wrong API key is 401", async () => {
   const res = await fetch(`${target.engineUrl}/decide`, {
     method: "POST",
     headers: { authorization: "Bearer wrong" },

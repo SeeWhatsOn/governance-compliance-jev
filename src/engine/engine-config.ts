@@ -1,53 +1,32 @@
 import packageJson from "../../package.json" with { type: "json" };
 
-/** One caller's bearer token and the email it stands for (passed to routes as the caller). */
-export type ApiKey = { email: string; key: string };
-
 /** Settings for one engine deployment. */
 export type EngineConfig = {
-  engineId: string;
   version: string;
-  /** Static bearer tokens, one per caller, each tied to that caller's email. */
-  apiKeys: ApiKey[];
+  /** The one bearer key `/decide` needs, or null when `/decide` is open to anyone. */
+  apiKey: string | null;
   port: number;
 };
 
 /** Env variables the engine reads. */
 export type EngineEnv = Record<string, string | undefined>;
 
-/** Builds the engine config from env (`ENGINE_ID`, `ENGINE_API_KEYS`, `PORT`). Throws on bad values. Clef's env is read by `clefFromEnv`. */
+/** Builds the engine config from env (`ENGINE_API_KEY`, `PORT`). Throws on bad values. Clef's env is read by `clefFromEnv`. */
 export function readEngineConfig(env: EngineEnv): EngineConfig {
-  const engineId = env.ENGINE_ID?.trim();
-  if (!engineId) throw new Error("ENGINE_ID must be set");
-
-  const apiKeys = readApiKeys(env.ENGINE_API_KEYS ?? "");
-  if (apiKeys.length === 0)
-    throw new Error("ENGINE_API_KEYS must list at least one email:key (comma separated)");
-
   const port = Number(env.PORT ?? "3000");
   if (!Number.isInteger(port) || port < 0)
     throw new Error(`PORT must be a whole number, got "${env.PORT}"`);
 
   return {
-    engineId,
     version: packageJson.version,
-    apiKeys,
+    apiKey: env.ENGINE_API_KEY?.trim() || null,
     port,
   };
 }
 
-// `owner@x.com:key1,other@y.com:key2`. Split at the first colon: emails have none, keys may.
-function readApiKeys(raw: string): ApiKey[] {
-  const entries = raw
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter((entry) => entry !== "");
-  return entries.map((entry) => {
-    const colon = entry.indexOf(":");
-    const email = colon === -1 ? "" : entry.slice(0, colon).trim();
-    const key = colon === -1 ? "" : entry.slice(colon + 1).trim();
-    if (!email || !key)
-      throw new Error("Each ENGINE_API_KEYS entry must be email:key, e.g. owner@x.com:key1");
-    return { email, key };
-  });
+/** The start-up warning for an engine with no API key, or null when it has one. */
+export function openAccessWarning(config: EngineConfig): string | null {
+  return config.apiKey === null
+    ? "Warning: ENGINE_API_KEY is not set, so POST /decide is open to anyone who can reach this engine."
+    : null;
 }

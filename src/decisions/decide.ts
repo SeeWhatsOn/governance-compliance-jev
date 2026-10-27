@@ -1,4 +1,3 @@
-import type { EngineConfig } from "../engine/engine-config.ts";
 import type { EngineDeps } from "../engine/engine-deps.ts";
 import type { JevRule, Thresholds } from "../rule-sets/rule-set.ts";
 import type { DecideRequest } from "./decide-request.ts";
@@ -16,7 +15,6 @@ export type RuleResult = {
 /** One decision, as `POST /decide` returns it and writes it to stdout. */
 export type Decision = {
   decisionId: string;
-  engineId: string;
   /** `sha256:<hex>` of the rules the request sent, so the log shows which rules ran. */
   rulesHash: string;
   outcome: Outcome;
@@ -78,7 +76,6 @@ function messageFor(
 /** Asks Clef every rule's question about one activity, decides, and writes the decision to stdout. */
 export async function decideActivity(
   { rules, rulesHash, activity }: DecideRequest,
-  config: EngineConfig,
   deps: EngineDeps,
 ): Promise<Decision> {
   const decidedAt = new Date().toISOString();
@@ -90,7 +87,6 @@ export async function decideActivity(
   });
   const decision: Decision = {
     decisionId: `dec-${Bun.randomUUIDv7()}`,
-    engineId: config.engineId,
     rulesHash,
     correlationId,
     decidedAt,

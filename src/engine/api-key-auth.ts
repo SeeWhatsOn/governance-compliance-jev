@@ -1,5 +1,4 @@
 import { timingSafeEqual } from "node:crypto";
-import type { ApiKey } from "./engine-config.ts";
 
 // Hashing first gives equal-length buffers, so the compare time doesn't leak key length.
 function sameKey(a: string, b: string): boolean {
@@ -7,10 +6,9 @@ function sameKey(a: string, b: string): boolean {
   return timingSafeEqual(hash(a), hash(b));
 }
 
-/** The email of the caller whose key is in `Authorization: Bearer <key>`, or null when no key matches. */
-export function callerFor(req: Request, apiKeys: ApiKey[]): string | null {
-  const match = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "");
-  const token = match?.[1];
-  if (!token) return null;
-  return apiKeys.find((apiKey) => sameKey(token, apiKey.key))?.email ?? null;
+/** True when the request may pass: no key is set, or `Authorization: Bearer <key>` carries it. */
+export function hasApiKey(req: Request, apiKey: string | null): boolean {
+  if (apiKey === null) return true;
+  const token = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1];
+  return token !== undefined && sameKey(token, apiKey);
 }

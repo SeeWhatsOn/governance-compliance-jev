@@ -35,7 +35,7 @@ async function engineWithClef(clef: FakeClefOptions = {}) {
 }
 
 function decide(body: unknown, init: RequestInit = {}): Promise<Response> {
-  return engine!.request("/engines/test-engine/decide", {
+  return engine!.request("/decide", {
     method: "POST",
     body: JSON.stringify(body),
     ...init,
@@ -54,7 +54,6 @@ test("the middleware sends rules with an action and gets Block, the rule, its sc
   expect(res.status).toBe(200);
   expect(await res.json()).toEqual({
     decisionId: expect.stringMatching(/^dec-/),
-    engineId: "test-engine",
     rulesHash: expect.stringMatching(/^sha256:[0-9a-f]{64}$/),
     outcome: "Block",
     message: `Blocked by ${ruleId} (score 0.94).`,
@@ -63,6 +62,21 @@ test("the middleware sends rules with an action and gets Block, the rule, its sc
     clef: { model: "clef-fake", status: "answered" },
     rules: [{ ruleId, controlId: "apa-ctl-006-execute-prohibit", score: 0.94, outcome: "Block" }],
   });
+});
+
+test("an engine with no API key decides for a caller that sends none", async () => {
+  engine = await startTestEngine({
+    apiKey: null,
+    deps: { clef: createFakeClef({ scores: { [ruleId]: 0.1 } }).clef },
+  });
+
+  const res = await decide(
+    { rules: [ordersRule], activity: submitOrders },
+    { headers: { authorization: "" } },
+  );
+
+  expect(res.status).toBe(200);
+  expect(((await res.json()) as Decision).outcome).toBe("Allow");
 });
 
 test("a low score is Allow", async () => {
@@ -139,7 +153,7 @@ test("the engine keeps no decisions: there is no route to read one back", async 
     await decide({ rules: [ordersRule], activity: submitOrders })
   ).json()) as Decision;
 
-  const res = await engine!.request(`/engines/test-engine/decisions/${decision.decisionId}`);
+  const res = await engine!.request(`/decisions/${decision.decisionId}`);
 
   expect(res.status).toBe(404);
 });
@@ -193,7 +207,7 @@ for (const [name, rules, says] of badRules) {
 test("the browser can call /decide: the preflight needs no key and answers allow CORS", async () => {
   await engineWithClef();
 
-  const preflight = await fetch(`${engine!.baseUrl}/engines/test-engine/decide`, {
+  const preflight = await fetch(`${engine!.baseUrl}/decide`, {
     method: "OPTIONS",
     headers: {
       origin: "https://sail.example",

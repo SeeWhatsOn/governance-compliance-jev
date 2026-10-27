@@ -17,7 +17,7 @@ export const decisionRoutes: EngineRoute[] = [
     path: "/decide",
     // The Sail host calls it from the browser.
     cors: true,
-    async handle(req, { config, deps }) {
+    async handle(req, { deps }) {
       let body: unknown;
       try {
         body = JSON.parse(await req.text());
@@ -27,7 +27,7 @@ export const decisionRoutes: EngineRoute[] = [
       if (!isJsonObject(body)) return badRequest("Body must be a JSON object");
       const read = await readDecideRequest(body);
       if (!read.ok) return badRequest(read.error);
-      return Response.json(await decideActivity(read.request, config, deps));
+      return Response.json(await decideActivity(read.request, deps));
     },
   },
 ];

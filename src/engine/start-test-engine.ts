@@ -4,17 +4,8 @@ import type { EngineRoute } from "./engine-routes.ts";
 import { startEngine } from "./start-engine.ts";
 import { createFakeClef } from "../decisions/clef/fake-clef.ts";
 
-/** The API key the harness sends unless a test overrides the header. It belongs to `testOwnerEmail`. */
+/** The API key the test engine is set with, and the harness sends unless a test overrides the header. */
 export const testApiKey = "test-api-key";
-
-/** The caller behind `testApiKey`. */
-export const testOwnerEmail = "cio@example.com";
-
-/** A second configured key, for a second caller (`otherCallerEmail`). */
-export const otherApiKey = "other-api-key";
-
-/** The caller behind `otherApiKey`. */
-export const otherCallerEmail = "intern@example.com";
 
 /** Overrides for the test engine: any config field, any dep, or the route list. */
 export type TestEngineOptions = Partial<EngineConfig> & {
@@ -36,12 +27,8 @@ export type TestEngine = {
 export async function startTestEngine(options: TestEngineOptions = {}): Promise<TestEngine> {
   const { deps: depOverrides, routes, ...configOverrides } = options;
   const config: EngineConfig = {
-    engineId: "test-engine",
     version: "0.0.0-test",
-    apiKeys: [
-      { email: testOwnerEmail, key: testApiKey },
-      { email: otherCallerEmail, key: otherApiKey },
-    ],
+    apiKey: testApiKey,
     ...configOverrides,
     port: 0,
   };

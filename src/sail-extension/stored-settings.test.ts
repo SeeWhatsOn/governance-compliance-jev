@@ -55,36 +55,32 @@ test("drops entries that don't match the shape or whose key isn't their id", asy
   expect(await readRuleSets(storage)).toEqual({ portfolio: ruleSet });
 });
 
-test("reads engine settings, or null when incomplete", async () => {
-  const settings = { engineId: "e1", apiKey: "k1" };
-  expect(await readEngineSettings(memoryStorage({ [ENGINE_SETTINGS_KEY]: settings }))).toEqual(
-    settings,
-  );
+test("reads the API key; with none saved it is blank, so the check sends no key", async () => {
   expect(
-    await readEngineSettings(memoryStorage({ [ENGINE_SETTINGS_KEY]: { engineId: "e1" } })),
-  ).toBeNull();
+    await readEngineSettings(memoryStorage({ [ENGINE_SETTINGS_KEY]: { apiKey: "k1" } })),
+  ).toEqual({ apiKey: "k1" });
+  expect(await readEngineSettings(memoryStorage({}))).toEqual({ apiKey: "" });
+});
+
+test("settings saved before the engine ID was dropped still read their API key", async () => {
+  const old = { [ENGINE_SETTINGS_KEY]: { engineId: "e1", apiKey: "k1" } };
+  expect(await readEngineSettings(memoryStorage(old))).toEqual({ apiKey: "k1" });
 });
 
 test("saving engine settings trims them and they read back after a remount", async () => {
   const values: Record<string, unknown> = {};
 
-  const result = await saveEngineSettings(memoryStorage(values), {
-    engineId: " e1 ",
-    apiKey: "key\n",
-  });
+  const result = await saveEngineSettings(memoryStorage(values), { apiKey: "key\n" });
 
   expect(result).toEqual({ ok: true });
-  expect(await readEngineSettings(memoryStorage(values))).toEqual({
-    engineId: "e1",
-    apiKey: "key",
-  });
+  expect(await readEngineSettings(memoryStorage(values))).toEqual({ apiKey: "key" });
 });
 
-test("saving blank engine settings is refused, naming each missing field", async () => {
+test("a blank API key can be saved, for an engine with none", async () => {
   const values: Record<string, unknown> = {};
 
-  const result = await saveEngineSettings(memoryStorage(values), { engineId: " ", apiKey: "" });
+  const result = await saveEngineSettings(memoryStorage(values), { apiKey: " " });
 
-  expect(result).toEqual({ ok: false, errors: ["Engine ID is required.", "API key is required."] });
-  expect(values).toEqual({});
+  expect(result).toEqual({ ok: true });
+  expect(await readEngineSettings(memoryStorage(values))).toEqual({ apiKey: "" });
 });

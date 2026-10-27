@@ -20,7 +20,7 @@ export const CHECK_DEADLINE_MS = 8_000;
 
 /** Where the engine is, plus test seams for `fetch` and the deadline. */
 export type GovernanceCheckOptions = {
-  /** The engine's root URL; `/decide` is `engines/{id}/decide` under it. */
+  /** The engine's root URL; the check calls `decide` under it. */
   engineBaseUrl: string;
   fetch?: FetchLike;
   deadlineMs?: number;

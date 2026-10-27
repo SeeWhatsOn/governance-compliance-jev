@@ -18,7 +18,7 @@ import {
   type StoredRuleSets,
 } from "../stored-settings.ts";
 
-type Settings = { sets: StoredRuleSets; engine: EngineSettings | null };
+type Settings = { sets: StoredRuleSets; engine: EngineSettings };
 
 async function loadSettings(storage: SailExtensionStorage): Promise<Settings> {
   const [sets, engine] = await Promise.all([readRuleSets(storage), readEngineSettings(storage)]);
@@ -86,20 +86,19 @@ function SettingsPanel({ settings, storage, reload }: PanelProps) {
 }
 
 type EngineSectionProps = {
-  saved: EngineSettings | null;
+  saved: EngineSettings;
   storage: SailExtensionStorage;
   reload: () => void;
 };
 
 function EngineSection({ saved, storage, reload }: EngineSectionProps) {
-  const [engineId, setEngineId] = useState(saved?.engineId ?? "");
-  const [apiKey, setApiKey] = useState(saved?.apiKey ?? "");
+  const [apiKey, setApiKey] = useState(saved.apiKey);
   const { errors, run } = useSettingsChange();
   const [savedNote, setSavedNote] = useState(false);
 
   async function save() {
     setSavedNote(false);
-    await run(saveEngineSettings(storage, { engineId, apiKey }), () => {
+    await run(saveEngineSettings(storage, { apiKey }), () => {
       setSavedNote(true);
       reload();
     });
@@ -110,11 +109,7 @@ function EngineSection({ saved, storage, reload }: EngineSectionProps) {
       <h3>Engine</h3>
       <p style={styles.hint}>Engine URL: {engineOrigin}</p>
       <label style={styles.field}>
-        Engine ID
-        <input value={engineId} onChange={(event) => setEngineId(event.target.value)} />
-      </label>
-      <label style={styles.field}>
-        API key
+        API key (leave blank if the engine has none)
         <input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} />
       </label>
       <button type="button" onClick={() => void save()}>

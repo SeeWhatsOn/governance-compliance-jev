@@ -5,7 +5,7 @@ import { e2eSkipReason, startE2eTarget } from "./e2e-target.ts";
 // `bun run smoke`: the whole demo loop once, printed as a table. Builds the demo rules file as
 // `convert_gemara` would, sends four agent actions with its rules to `/decide`, and exits 1 if any
 // outcome is unexpected.
-// Starts its own engine unless E2E_ENGINE_URL (+ E2E_API_KEY) points at a running one. Needs CLEF_URL
+// Starts its own engine unless E2E_ENGINE_URL (+ E2E_API_KEY, if it has one) points at a running one. Needs CLEF_URL
 // (local Clef) or the Cloudflare settings; Bun reads them from .env too.
 
 const skipReason = e2eSkipReason(process.env);

@@ -39,12 +39,13 @@ function ruleSet(id: string, name: string): StoredRuleSet {
 test("draws what's in storage: engine settings, and every rule set, with no warning for a rule id two sets share", async () => {
   const html = await render(
     memoryStorage({
-      [ENGINE_SETTINGS_KEY]: { engineId: "engine-7", apiKey: "secret" },
+      [ENGINE_SETTINGS_KEY]: { apiKey: "secret" },
       [RULE_SETS_KEY]: { a: ruleSet("a", "Portfolio"), b: ruleSet("b", "Trade desk") },
     }),
   );
 
-  expect(html).toContain('value="engine-7"');
+  expect(html).toContain('value="secret"');
+  expect(html).not.toContain("Engine ID");
   expect(html).toContain("Portfolio");
   expect(html).toContain("Trade desk");
   // The check names each rule by its set, so a shared rule id is fine.

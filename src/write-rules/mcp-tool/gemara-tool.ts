@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import packageJson from "../../../package.json" with { type: "json" };
 import { checkGemaraDocuments, GEMARA_TYPES, GEMARA_VERSION } from "../check-gemara/check-gemara";
 import { readGemaraSchema } from "./gemara-schema";
 
@@ -10,7 +11,10 @@ import { readGemaraSchema } from "./gemara-schema";
  * `start-mcp-server.ts` adds `convert_gemara`, so this module doesn't depend on the Jev conversion.
  */
 export function createGemaraMcpServer(): McpServer {
-  const server = new McpServer({ name: "governance-compliance-jev-gemara", version: "0.2.0" });
+  const server = new McpServer({
+    name: "governance-compliance-jev-gemara",
+    version: packageJson.version,
+  });
 
   server.registerTool(
     "gemara_schema",

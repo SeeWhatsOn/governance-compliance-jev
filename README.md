@@ -168,11 +168,12 @@ flowchart LR
 
 ### Testing
 
-| Command            | What it does                                                                    | Needs                             |
-| ------------------ | ------------------------------------------------------------------------------- | --------------------------------- |
-| `bun run ci`       | Format, lint, types, unit tests                                                 | `cue`                             |
-| `bun run test:e2e` | Happy paths and edge cases against the real Clef                                | `CLEF_URL` or Cloudflare settings |
-| `bun run smoke`    | Converts the demo Gemara, runs 4 actions, prints a table, exits 1 on a surprise | same as e2e                       |
+| Command            | What it does                                                                             | Needs                             |
+| ------------------ | ---------------------------------------------------------------------------------------- | --------------------------------- |
+| `bun run ci`       | Format, lint, types, unit tests                                                          | `cue`                             |
+| `bun run test:e2e` | Happy paths and edge cases against the real Clef                                         | `CLEF_URL` or Cloudflare settings |
+| `bun run smoke`    | Converts the demo Gemara, runs 4 actions, prints a table, exits 1 on a surprise          | same as e2e                       |
+| `bun run schema`   | Regenerates `schemas/rules-file.schema.json` after a change to `src/rules/rules-file.ts` |                                   |
 
 Local Clef on Ollama (put `CLEF_URL` in `.env` to skip typing it):
 

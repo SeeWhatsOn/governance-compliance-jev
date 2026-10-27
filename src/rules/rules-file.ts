@@ -3,6 +3,7 @@ import { flagDuplicateRuleIds, ruleSchema, thresholdsSchema } from "./rule-set.t
 
 // The rules file: what the Gemara skill hands back and the user pastes into the Sail settings screen.
 // `schemas/rules-file.schema.json` is generated from this schema, so both sides share one contract.
+// After changing it, regenerate the JSON with `bun run schema`.
 
 /** The zod schema for a rules file. Its rules are the `JevRule`s that `POST /decide` takes. */
 export const rulesFileSchema = z

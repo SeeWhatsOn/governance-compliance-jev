@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Short name the user gave these rules"
+    },
+    "rulesHash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "sha256 of the rules array as JSON, so a decision can name the rules that ran"
+    },
+    "watch": {
+      "type": "object",
+      "properties": {
+        "sourceAppIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "FDC3 app ids whose actions are checked"
+        },
+        "intents": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "FDC3 intents that are checked"
+        },
+        "contextTypes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "FDC3 context types that are checked"
+        }
+      },
+      "required": [
+        "sourceAppIds",
+        "intents",
+        "contextTypes"
+      ],
+      "additionalProperties": false,
+      "description": "Which agent actions to check. Suggested from the Gemara; the user confirms it in Sail"
+    },
+    "rules": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Gemara assessment requirement id"
+          },
+          "controlId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The question Clef scores 0 to 1"
+          },
+          "thresholds": {
+            "type": "object",
+            "properties": {
+              "block": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "review": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "block",
+              "review"
+            ],
+            "additionalProperties": false,
+            "description": "Scores at or above which the rule gives Block or Review"
+          }
+        },
+        "required": [
+          "id",
+          "controlId",
+          "question",
+          "thresholds"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "name",
+    "rulesHash",
+    "watch",
+    "rules"
+  ],
+  "additionalProperties": false,
+  "title": "Jev rules file"
+}

@@ -161,6 +161,8 @@ flowchart TD
 
 ### Engine ID
 
+> _Superseded: no engine ID and one optional API key, routes at the root (`POST /decide`); see [ADR 0008](adr/0008-one-optional-key-no-engine-id.md)._
+
 - One engine ID per deployment, set in config.
 - Every path is scoped `/engines/{engineId}/...`. A wrong ID returns 404.
 - Every decision response and evaluation log carries the engine ID.
@@ -357,7 +359,7 @@ No existing codebase yet. The `apa-ctl-006` prototype rule bundle and its six pa
 
 | Question        | Decision                                                                                                               |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| API auth        | Static API key per caller (bearer token, env)                                                                          |
+| API auth        | Static API key per caller (bearer token, env). _Superseded: one optional key, see ADR 0008._                           |
 | Who may approve | Only the control's owner, checked by the engine                                                                        |
 | Agent app IDs   | In Gemara policy                                                                                                       |
 | Gemara version  | v1.6.0, validated with the official `cue` CLI; input is JSON only                                                      |

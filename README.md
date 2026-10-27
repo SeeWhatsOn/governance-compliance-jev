@@ -46,51 +46,50 @@ flowchart LR
 brew install cue   # Gemara schema checks
 bun install
 bun test
-ENGINE_ID=desk-1 ENGINE_API_KEYS=me@example.com:dev-key bun start
+bun start   # optional: CLEF_URL=http://localhost:11434/v1/systemone bun start
 ```
 
-Clef needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, or `CLEF_URL` for the same model served locally (e.g. `http://localhost:11434/v1/systemone` on Ollama). Without either, every decision is Review.
+Clef needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, or `CLEF_URL` for the same model served locally (e.g. `http://localhost:11434/v1/systemone` on Ollama). Without either, every decision is Review. With no `ENGINE_API_KEY`, `/decide` is open to anyone who can reach it, and the engine says so at start-up.
 
 ### Run locally with Ollama
 
 With Clef served by Ollama at `http://localhost:11434/v1/systemone`, put this in `.env` (Bun loads it on its own):
 
 ```bash
-ENGINE_ID=desk-1
-ENGINE_API_KEYS=me@example.com:dev-key
 CLEF_URL=http://localhost:11434/v1/systemone   # wins over Cloudflare settings; no token needed
 CLEF_TIMEOUT_MS=10000                          # optional; local models are slower than Workers AI
+ENGINE_API_KEY=dev-key                         # optional; without it /decide is open
 ```
 
 Then `bun start`. The engine listens on `http://localhost:3000` (`PORT` changes it), and Sail loads the extension from `http://localhost:3000/sail-extension/index.js`. If Ollama can't be reached, every decision is Review, so the check fails safe.
 
-| Setting           | Needed | Does                                                            |
-| ----------------- | ------ | --------------------------------------------------------------- |
-| `ENGINE_ID`       | yes    | The `{id}` in `/engines/{id}/decide`; enter it in Sail settings |
-| `ENGINE_API_KEYS` | yes    | `email:key` pairs, comma separated; enter the key in Sail       |
-| `CLEF_URL`        | local  | Local Clef, e.g. on Ollama                                      |
-| `CLEF_TIMEOUT_MS` | no     | How long one Clef call may take                                 |
-| `PORT`            | no     | Defaults to 3000                                                |
+| Setting           | Needed | Does                                                                        |
+| ----------------- | ------ | --------------------------------------------------------------------------- |
+| `ENGINE_API_KEY`  | no     | One bearer key `/decide` needs; enter it in Sail settings. Unset means open |
+| `CLEF_URL`        | local  | Local Clef, e.g. on Ollama                                                  |
+| `CLEF_TIMEOUT_MS` | no     | How long one Clef call may take                                             |
+| `PORT`            | no     | Defaults to 3000                                                            |
 
 **Step 1.** Open Claude Code in this repo. The `gemara` skill and the Gemara MCP server (`.mcp.json`) load on their own. Describe your governance and answer the questions. Its `convert_gemara` tool returns a rules file ([schema](schemas/rules-file.schema.json)) to paste into the Sail extension's settings screen.
 
 **Step 2**, what the middleware calls for each agent action, with the rules from that file:
 
 ```bash
-curl -X POST localhost:3000/engines/desk-1/decide \
+curl -X POST localhost:3000/decide \
   -H 'authorization: Bearer dev-key' -H 'content-type: application/json' \
   -d '{"rules":[{"id":"apa-ctl-006-execute-prohibit.ar01","controlId":"apa-ctl-006-execute-prohibit","question":"…","thresholds":{"block":0.8,"review":0.5}}],
        "activity":{"kind":"raiseIntent","sourceAppId":"ai-portfolio-assistant","intent":"demo.SubmitOrders","context":{"type":"fdc3.order"},"correlationId":"c-1"}}'
+# leave out the authorization header if ENGINE_API_KEY is not set
 # → { "outcome": "Block", "message": "Blocked by apa-ctl-006-execute-prohibit.ar01 (score 0.94).", "rulesHash": "sha256:…", ... }
 ```
 
 The response is the whole decision; the engine keeps nothing and also writes it to stdout as one JSON line. Bad `rules` give a 400 that says what is wrong. `/decide` allows CORS, so a browser host can call it.
 
-| Route                                   | Does                           |
-| --------------------------------------- | ------------------------------ |
-| `POST /engines/{id}/decide`             | Decide on one FDC3 action      |
-| `GET /health`                           | Status, no key needed          |
-| `GET /sail-extension/index.js`, `ui.js` | Sail extension bundles, no key |
+| Route                                   | Does                                          |
+| --------------------------------------- | --------------------------------------------- |
+| `POST /decide`                          | Decide on one FDC3 action                     |
+| `GET /health`                           | Status, version and Clef model, no key needed |
+| `GET /sail-extension/index.js`, `ui.js` | Sail extension bundles, no key                |
 
 ### Run inside FDC3 Sail
 
@@ -109,11 +108,11 @@ flowchart LR
 "http://localhost:3000/sail-extension/index.js",
 ```
 
-Start the engine before Sail: v2-web loads extensions once, when its server starts. Paste rules files and set the engine key in the extension's settings screen; the check below uses them.
+Start the engine before Sail: v2-web loads extensions once, when its server starts. Paste rules files and set the API key (if the engine has one) in the extension's settings screen; the check below uses them.
 
 #### The check
 
-The core's `wrapServer` holds each `raiseIntentRequest` and `broadcastRequest` until the engine answers. It calls the engine it was loaded from (`/engines/{id}/decide`), with the engine ID and API key from the settings.
+The core's `wrapServer` holds each `raiseIntentRequest` and `broadcastRequest` until the engine answers. It calls `/decide` on the engine it was loaded from, with the API key from the settings when one is saved.
 
 ```mermaid
 flowchart LR
@@ -133,7 +132,7 @@ flowchart LR
 | Watch matching       | Per rule set, each non-empty watch list must contain the message's app id, intent or context type. An empty list means "any", so a set with three empty lists checks every watched message. A set that lists intents never matches a broadcast. |
 | Which rules are sent | Every enabled set that matches, joined. Settings are re-read from storage on every message.                                                                                                                                                     |
 | Rule ids             | Each rule goes to the engine as `<set id>/<rule id>`, so two sets may share a rule id and every decision and `jev.decision` names the set. Within one rules file, ids must be unique.                                                           |
-| Engine down          | No reply, an error reply or missing engine settings count as Review.                                                                                                                                                                            |
+| Engine down          | No reply or an error reply counts as Review. A rejected key says "API key rejected".                                                                                                                                                            |
 | Deadline             | 8 s from arrival, engine call and review included. An app's `broadcast` gives up after 10 s (FDC3's default, which Sail keeps), so the reply must leave first.                                                                                  |
 | Block                | The app gets `AccessDenied` (broadcast) or `IntentDeliveryFailed` (raiseIntent). FDC3 error codes are a fixed list, so the reason goes out as a `jev.decision` context on the sender's user channel.                                            |
 
@@ -156,7 +155,7 @@ CLEF_URL=http://localhost:11434/v1/systemone bun run smoke
 Against an engine you already started with `bun start`:
 
 ```bash
-E2E_ENGINE_URL=http://localhost:3000/engines/desk-1 E2E_API_KEY=dev-key bun run smoke
+E2E_ENGINE_URL=http://localhost:3000 E2E_API_KEY=dev-key bun run smoke   # E2E_API_KEY only if the engine has one
 ```
 
 ## Folder map
@@ -172,7 +171,7 @@ E2E_ENGINE_URL=http://localhost:3000/engines/desk-1 E2E_API_KEY=dev-key bun run 
 | `src/sail-extension/check/`    | The governance check behind `wrapServer`: watched messages, engine call, review, block reply           |
 | `src/sail-extension/settings/` | The settings screen: React components and rule set changes                                             |
 | `schemas/`                     | Vendored Gemara v1.6.0 CUE schemas; `rules-file.schema.json`, the rules file Sail takes                |
-| `docs/`                        | Demo plan; spec and ADRs (0007: stateless engine, no database)                                         |
+| `docs/`                        | Demo plan; spec and ADRs (0007: stateless engine, no database; 0008: one optional key, no engine ID)   |
 | `tests/e2e/`                   | End-to-end run against the real Clef                                                                   |
 
 ## How Gemara becomes Jev rules

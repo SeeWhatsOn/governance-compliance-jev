@@ -1,6 +1,6 @@
-# Fly.io deploy for one engine (see docs/adr/0006-host-on-fly.md and README "Deploy").
+# Fly.io deploy for one engine (see README "Design decisions").
 # Secrets (ENGINE_API_KEY, model keys) are set with `fly secrets set`, never here.
-# The engine is stateless (docs/adr/0007-stateless-engine-no-database.md): no volume, nothing to back up.
+# The engine is stateless (README "Design decisions"): no volume, nothing to back up.
 app = "compliance-engine"
 primary_region = "lhr"
 

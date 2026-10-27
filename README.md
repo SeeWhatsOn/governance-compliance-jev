@@ -4,7 +4,7 @@ A simple demo of AI agent governance. You describe governance in plain English, 
 
 > **Names:** Clef is Cloudflare's decision model on Workers AI. It is based on the **Jev** model. A "Jev rule" here is one Clef question plus the score thresholds for Block and Review.
 
-> The full CEL-based engine stays in [compliance-engine](https://github.com/SeeWhatsOn/compliance-engine) as the production path. See [docs/demo-plan.md](docs/demo-plan.md).
+> The full CEL-based engine stays in [compliance-engine](https://github.com/SeeWhatsOn/compliance-engine) as the production path.
 
 ## How it works
 
@@ -193,8 +193,23 @@ E2E_ENGINE_URL=http://localhost:3000 E2E_API_KEY=dev-key bun run smoke   # E2E_A
 | `src/sail-extension/check/`    | The governance check behind `wrapServer`: watched messages, engine call, review, block reply           |
 | `src/sail-extension/settings/` | The settings screen: React components and rule set changes                                             |
 | `schemas/`                     | Vendored Gemara v1.6.0 CUE schemas; `rules-file.schema.json`, the rules file Sail takes                |
-| `docs/`                        | Demo plan; spec and ADRs (0007: stateless engine, no database; 0008: one optional key, no engine ID)   |
 | `tests/e2e/`                   | End-to-end run against the real Clef                                                                   |
+
+## Design decisions
+
+| Decision                                                                             | Why                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stateless engine, no database; each decision is one JSON line on stdout              | Rules travel with each check and the caller gets the whole decision back, so there is nothing to store. Any number of machines can run; the host's logs are the audit trail |
+| One optional bearer key (`ENGINE_API_KEY`), no engine ID, `POST /decide` at the root | One deployment serves one engine, so an ID only adds a way to get a 404. Unset means open, and the engine warns at start-up                                                 |
+| Pin the Clef model name (`clef-flash` or `clef`) and log what answered and when      | Workers AI has no model versions to pin, so the name and timestamps are the best record                                                                                     |
+| Host on Fly, one always-on machine, public `GET /health`                             | A check never waits on a cold start; Fly's health check can't send a key, and `/health` shows nothing secret                                                                |
+| Gemara pinned to v1.6.0                                                              | CUE accepts any `gemara-version` string, so the check rejects anything else                                                                                                 |
+| Sensitive activities are Gemara capabilities (`id` = FDC3 intent)                    | Gemara has no sensitive-activity schema; capabilities keep plain Gemara tools working                                                                                       |
+| Clef down, slow or garbled means Review                                              | Fails safe: never Allow without a score                                                                                                                                     |
+| Rule ids sent as `<set id>/<rule id>`                                                | Two rule sets may share a rule id, and every decision names its set                                                                                                         |
+| An empty watch list means "any"                                                      | A set with no lists checks every watched message instead of none                                                                                                            |
+| Rule sets stored as an object keyed by id, not an array                              | sail-v2-web merges stored values, so a shorter array would bring deleted sets back                                                                                          |
+| Sail extension bundles are public with CORS `*`                                      | `import()` can't send an API key; the bundles hold code, not rules                                                                                                          |
 
 ## How Gemara becomes Jev rules
 

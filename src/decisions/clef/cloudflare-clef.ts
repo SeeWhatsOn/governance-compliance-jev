@@ -3,7 +3,7 @@ import type { Clef, ClefAnswer, ClefRequest } from "./clef.ts";
 
 // The real Clef: Cloudflare's decision model, called over REST with built-in fetch. On Workers AI, or the
 // same model served locally (e.g. Ollama), which takes the same body and replies without the envelope.
-// Clef's wire names (`noul`, the `{ success, result }` envelope) stay in this file. Workers AI can't pin a weights version, only the model name: see ADR 0005.
+// Clef's wire names (`noul`, the `{ success, result }` envelope) stay in this file. Workers AI can't pin a weights version, only the model name: see README "Design decisions".
 
 /** The two Clef models Workers AI serves. */
 export type ClefModel = "clef" | "clef-flash";

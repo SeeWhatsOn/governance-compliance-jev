@@ -93,15 +93,13 @@ type EngineSectionProps = {
 
 function EngineSection({ saved, storage, reload }: EngineSectionProps) {
   const [apiKey, setApiKey] = useState(saved.apiKey);
-  const { errors, run } = useSettingsChange();
   const [savedNote, setSavedNote] = useState(false);
 
   async function save() {
     setSavedNote(false);
-    await run(saveEngineSettings(storage, { apiKey }), () => {
-      setSavedNote(true);
-      reload();
-    });
+    await saveEngineSettings(storage, { apiKey });
+    setSavedNote(true);
+    reload();
   }
 
   return (
@@ -116,7 +114,6 @@ function EngineSection({ saved, storage, reload }: EngineSectionProps) {
         Save engine settings
       </button>
       {savedNote && <span style={styles.hint}> Saved.</span>}
-      <ErrorList errors={errors} />
     </section>
   );
 }

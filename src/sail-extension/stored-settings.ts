@@ -59,9 +59,8 @@ export async function readEngineSettings(storage: SailExtensionStorage): Promise
 export async function saveEngineSettings(
   storage: SailExtensionStorage,
   input: EngineSettings,
-): Promise<SettingsResult> {
+): Promise<void> {
   await storage.set(ENGINE_SETTINGS_KEY, { apiKey: input.apiKey.trim() });
-  return { ok: true };
 }
 
 /** Saves all rule sets at once, replacing what was stored. */

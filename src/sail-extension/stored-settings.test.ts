@@ -70,17 +70,15 @@ test("settings saved before the engine ID was dropped still read their API key",
 test("saving engine settings trims them and they read back after a remount", async () => {
   const values: Record<string, unknown> = {};
 
-  const result = await saveEngineSettings(memoryStorage(values), { apiKey: "key\n" });
+  await saveEngineSettings(memoryStorage(values), { apiKey: "key\n" });
 
-  expect(result).toEqual({ ok: true });
   expect(await readEngineSettings(memoryStorage(values))).toEqual({ apiKey: "key" });
 });
 
 test("a blank API key can be saved, for an engine with none", async () => {
   const values: Record<string, unknown> = {};
 
-  const result = await saveEngineSettings(memoryStorage(values), { apiKey: " " });
+  await saveEngineSettings(memoryStorage(values), { apiKey: " " });
 
-  expect(result).toEqual({ ok: true });
   expect(await readEngineSettings(memoryStorage(values))).toEqual({ apiKey: "" });
 });

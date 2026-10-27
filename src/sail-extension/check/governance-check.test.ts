@@ -21,7 +21,7 @@ test("Allow: the engine gets the rules and the activity, and the message goes on
 
   expect(engineCalls).toEqual([
     {
-      url: "http://engine.test/engines/desk-1/decide",
+      url: "http://engine.test/decide",
       headers: expect.any(Headers),
       body: {
         rules: ruleSet("all", {}).file.rules.map((rule) => ({ ...rule, id: "all/ar01" })),
@@ -219,9 +219,9 @@ test.each([
     { error: "Bad decision request. rules.0.thresholds: review must not be above block" },
     "Engine refused the rules: Bad decision request. rules.0.thresholds: review must not be above block.",
   ],
-  [401, { error: "Unauthorized" }, "Engine refused the API key: check it in the settings."],
-  [403, { error: "Forbidden" }, "Engine refused the API key: check it in the settings."],
-  [404, { error: "Not found" }, "Engine ID not found: check it in the settings."],
+  [401, { error: "Missing or wrong API key" }, "API key rejected: check it in the settings."],
+  [403, { error: "Forbidden" }, "API key rejected: check it in the settings."],
+  [404, { error: "Not found" }, "Engine error: HTTP 404."],
   [500, { error: "boom" }, "Engine error: HTTP 500."],
 ])(
   "an HTTP %i reply goes to Review with a reason that says what to fix",
@@ -269,12 +269,22 @@ test("an engine slower than the deadline is cut off, and with no time left to re
   });
 });
 
-test("missing engine settings are treated as an unreachable engine", async () => {
+test("with no engine settings saved, the check still runs and sends no API key", async () => {
   const { wrapped, forwarded, engineCalls, stored } = setup({});
   delete stored[ENGINE_SETTINGS_KEY];
 
   await wrapped.receive(raiseIntent, agent);
 
-  expect(engineCalls).toEqual([]);
-  expect(forwarded).toEqual([]);
+  expect(engineCalls).toHaveLength(1);
+  expect(engineCalls[0]?.headers.has("authorization")).toBe(false);
+  expect(forwarded).toEqual([raiseIntent]);
+});
+
+test("a blank API key sends no Authorization header", async () => {
+  const { wrapped, engineCalls, stored } = setup({});
+  stored[ENGINE_SETTINGS_KEY] = { apiKey: "" };
+
+  await wrapped.receive(raiseIntent, agent);
+
+  expect(engineCalls[0]?.headers.has("authorization")).toBe(false);
 });

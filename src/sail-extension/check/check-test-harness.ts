@@ -85,13 +85,12 @@ export function ruleSet(
   } satisfies StoredRuleSet;
 }
 
-const engineSettings = { engineId: "desk-1", apiKey: "dev-key" };
+const engineSettings = { apiKey: "dev-key" };
 
 /** A `/decide` reply naming rule ar01 of the default set "all". */
 export function decision(outcome: "Allow" | "Review" | "Block", score: number, message: string) {
   return {
     decisionId: "dec-1",
-    engineId: "desk-1",
     rulesHash: `sha256:${"b".repeat(64)}`,
     outcome,
     message,

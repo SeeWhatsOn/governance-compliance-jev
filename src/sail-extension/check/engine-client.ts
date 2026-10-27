@@ -5,9 +5,9 @@ import type { JevRule } from "../../rule-sets/rule-set.ts";
 import { errorMessage } from "../error-message.ts";
 import type { EngineSettings } from "../stored-settings.ts";
 
-// The check's one call to the engine, `POST /engines/{id}/decide`. Anything short of a readable
-// decision is Review, with a reason that says what went wrong: no answer, refused rules, a bad
-// engine ID or API key, or an engine error.
+// The check's one call to the engine, `POST /decide`. Anything short of a readable decision is
+// Review, with a reason that says what went wrong: no answer, refused rules, a rejected API key, or
+// an engine error.
 
 const outcomeSchema = z.enum(outcomes);
 
@@ -34,7 +34,7 @@ export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 /** One `/decide` call: where, as whom, with which rules, about what. */
 export type DecideCall = {
   engineBaseUrl: string;
-  settings: EngineSettings | null;
+  settings: EngineSettings;
   rules: JevRule[];
   activity: ActivityRequest;
   fetch: FetchLike;
@@ -55,23 +55,22 @@ async function refusal(res: Response): Promise<EngineVerdict> {
     return review(`Engine refused the rules: ${why.replace(/\.?$/, ".")}`);
   }
   if (res.status === 401 || res.status === 403) {
-    return review("Engine refused the API key: check it in the settings.");
+    return review("API key rejected: check it in the settings.");
   }
-  // The engine answers 404 for an engine ID it doesn't serve.
-  if (res.status === 404) return review("Engine ID not found: check it in the settings.");
   return review(`Engine error: HTTP ${res.status}.`);
 }
 
 /** Asks the engine to decide, or returns Review with the reason it couldn't. */
 export async function askEngine(call: DecideCall): Promise<EngineVerdict> {
-  if (!call.settings) return review("No engine ID or API key in the settings.");
-  const { engineId, apiKey } = call.settings;
-  const url = new URL(`engines/${encodeURIComponent(engineId)}/decide`, call.engineBaseUrl);
+  const url = new URL("decide", call.engineBaseUrl);
+  // A blank key means the engine has none, so the header is left off rather than sent empty.
+  const { apiKey } = call.settings;
+  const auth: Record<string, string> = apiKey === "" ? {} : { authorization: `Bearer ${apiKey}` };
   let body: unknown;
   try {
     const res = await call.fetch(url.href, {
       method: "POST",
-      headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+      headers: { ...auth, "content-type": "application/json" },
       body: JSON.stringify({ rules: call.rules, activity: call.activity }),
       signal: call.signal,
     });

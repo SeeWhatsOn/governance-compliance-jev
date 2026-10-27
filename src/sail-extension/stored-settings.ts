@@ -31,9 +31,10 @@ export type StoredRuleSet = z.infer<typeof storedRuleSetSchema>;
 /** All rule sets, keyed by their `id`. */
 export type StoredRuleSets = Record<string, StoredRuleSet>;
 
-const engineSettingsSchema = z.object({ engineId: z.string().min(1), apiKey: z.string().min(1) });
+// Not strict: settings saved with the old engine ID still read, and the ID is dropped.
+const engineSettingsSchema = z.object({ apiKey: z.string() });
 
-/** The engine ID and API key the check sends with each `/decide` call. */
+/** The API key the check sends with each `/decide` call; blank means it sends none. */
 export type EngineSettings = z.infer<typeof engineSettingsSchema>;
 
 /** Reads the rule sets, dropping any entry that no longer matches the shape. */
@@ -48,26 +49,18 @@ export async function readRuleSets(storage: SailExtensionStorage): Promise<Store
   return sets;
 }
 
-/** Reads the engine settings, or `null` when they are missing or incomplete. */
-export async function readEngineSettings(
-  storage: SailExtensionStorage,
-): Promise<EngineSettings | null> {
+/** Reads the engine settings; with none saved, the API key is blank. */
+export async function readEngineSettings(storage: SailExtensionStorage): Promise<EngineSettings> {
   const parsed = engineSettingsSchema.safeParse(await storage.get<unknown>(ENGINE_SETTINGS_KEY));
-  return parsed.success ? parsed.data : null;
+  return parsed.success ? parsed.data : { apiKey: "" };
 }
 
-/** Trims and saves the engine settings, or names each field left blank. */
+/** Trims and saves the engine settings. A blank API key is allowed, for an engine with none. */
 export async function saveEngineSettings(
   storage: SailExtensionStorage,
   input: EngineSettings,
 ): Promise<SettingsResult> {
-  const settings = { engineId: input.engineId.trim(), apiKey: input.apiKey.trim() };
-  const errors = [
-    ...(settings.engineId === "" ? ["Engine ID is required."] : []),
-    ...(settings.apiKey === "" ? ["API key is required."] : []),
-  ];
-  if (errors.length > 0) return { ok: false, errors };
-  await storage.set(ENGINE_SETTINGS_KEY, settings);
+  await storage.set(ENGINE_SETTINGS_KEY, { apiKey: input.apiKey.trim() });
   return { ok: true };
 }
 

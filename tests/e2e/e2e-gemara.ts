@@ -40,8 +40,11 @@ export function ordersAndChatCatalog(): typeof catalog {
 }
 
 /** The demo Gemara (orders and chat rules) as the rules file `convert_gemara` hands back. */
-export function demoRulesFile(): RulesFile {
-  const result = convertGemaraToRulesFile("Portfolio assistant", [ordersAndChatCatalog(), policy]);
+export async function demoRulesFile(): Promise<RulesFile> {
+  const result = await convertGemaraToRulesFile("Portfolio assistant", [
+    ordersAndChatCatalog(),
+    policy,
+  ]);
   if (!result.ok) throw new Error(result.error);
   return result.rulesFile;
 }

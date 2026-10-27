@@ -1,4 +1,5 @@
 import { rulesFileSchema, type RulesFile } from "../../rule-sets/rules-file.ts";
+import { rulesHash } from "../../rule-sets/rules-hash.ts";
 import type { SailExtensionStorage } from "../sail-contract.ts";
 import { readRuleSets, writeRuleSets } from "../stored-settings.ts";
 
@@ -40,7 +41,10 @@ export async function setRuleSetEnabled(
   return { ok: true, id };
 }
 
-/** Checks edited text again and saves it over the rule set, keeping its id and on/off state. */
+/**
+ * Checks edited text again and saves it over the rule set, keeping its id and on/off state. The
+ * hash is recomputed from the edited rules, so decisions name the rules that actually ran.
+ */
 export async function editRuleSet(
   storage: SailExtensionStorage,
   id: string,
@@ -51,7 +55,8 @@ export async function editRuleSet(
   const sets = await readRuleSets(storage);
   const set = sets[id];
   if (set === undefined) return missing;
-  await writeRuleSets(storage, { ...sets, [id]: { ...set, file: parsed.file } });
+  const file = { ...parsed.file, rulesHash: await rulesHash(parsed.file.rules) };
+  await writeRuleSets(storage, { ...sets, [id]: { ...set, file } });
   return { ok: true, id };
 }
 

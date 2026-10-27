@@ -25,7 +25,7 @@ const e2e = test.skipIf(skipReason !== null);
 let target: E2eTarget;
 const ordersRules: JevRule[] = rulesFrom(ordersGemara);
 // The two-rule case uses the rules file `convert_gemara` hands back, as pasted into Sail.
-const demoFile = demoRulesFile();
+const demoFile = await demoRulesFile();
 const twoRules: JevRule[] = demoFile.rules;
 const chatOnlyRules: JevRule[] = rulesFrom([chatOnlyCatalog()]);
 

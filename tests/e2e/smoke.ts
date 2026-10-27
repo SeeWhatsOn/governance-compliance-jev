@@ -24,7 +24,7 @@ const expected: [keyof typeof actions, Outcome][] = [
 
 try {
   console.log(`Engine: ${target.engineUrl}`);
-  const { rules, rulesHash } = demoRulesFile();
+  const { rules, rulesHash } = await demoRulesFile();
   console.log(`Rules: ${rules.map((rule) => rule.id).join(", ")} (${rulesHash})\n`);
 
   const rows = [];

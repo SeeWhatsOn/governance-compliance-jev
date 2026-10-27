@@ -90,8 +90,30 @@ test("editing a rule set saves the new file under the same id and keeps it switc
   const result = await editRuleSet(memoryStorage(values), id, JSON.stringify(edited));
 
   expect(result).toEqual({ ok: true, id });
-  expect(await readRuleSets(memoryStorage(values))).toEqual({
-    [id]: { id, enabled: false, file: edited },
+  expect(await readRuleSets(memoryStorage(values))).toMatchObject({
+    [id]: { id, enabled: false, file: { name: "Portfolio assistant v2" } },
+  });
+});
+
+test("editing the rules recomputes the rules hash, and the set keeps its id", async () => {
+  const values: Record<string, unknown> = {};
+  const id = "portfolio-assistant-1a2b3c4d";
+  await addRuleSet(memoryStorage(values), JSON.stringify(portfolioRules));
+  const rules = [{ ...portfolioRules.rules[0]!, question: "Is it personal advice?" }];
+
+  // The pasted hash is stale; the saved one must match the edited rules.
+  const result = await editRuleSet(
+    memoryStorage(values),
+    id,
+    JSON.stringify({ ...portfolioRules, rules }),
+  );
+
+  expect(result).toEqual({ ok: true, id });
+  const saved = await readRuleSets(memoryStorage(values));
+  expect(saved[id]?.file).toEqual({
+    ...portfolioRules,
+    rules,
+    rulesHash: "sha256:97f94809cfb863418b357af6cee804fa47d8068d458a01f19956731d502694ab",
   });
 });
 

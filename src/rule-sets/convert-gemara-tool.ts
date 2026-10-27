@@ -15,16 +15,16 @@ export type RulesFileConversion =
   | { ok: false; error: string };
 
 /** Converts schema-valid Gemara to a rules file: the Jev rules, their hash and a suggested watch list. */
-export function convertGemaraToRulesFile(
+export async function convertGemaraToRulesFile(
   name: string,
   documents: readonly JsonObject[],
-): RulesFileConversion {
+): Promise<RulesFileConversion> {
   const conversion = convertGemara(documents);
   if (!conversion.ok) return conversion;
   const { rules, manual } = conversion;
   return {
     ok: true,
-    rulesFile: { name, rulesHash: rulesHash(rules), watch: suggestWatch(documents), rules },
+    rulesFile: { name, rulesHash: await rulesHash(rules), watch: suggestWatch(documents), rules },
     manual,
   };
 }
@@ -57,7 +57,7 @@ export function registerConvertGemaraTool(server: McpServer): void {
     async ({ name, documents }): Promise<CallToolResult> => {
       const errors = await checkGemaraDocuments(documents);
       if (errors.length > 0) return errorResult({ errors });
-      const result = convertGemaraToRulesFile(name, documents);
+      const result = await convertGemaraToRulesFile(name, documents);
       if (!result.ok) return errorResult({ error: result.error });
       const content: CallToolResult["content"] = [
         { type: "text", text: JSON.stringify(result.rulesFile, null, 2) },

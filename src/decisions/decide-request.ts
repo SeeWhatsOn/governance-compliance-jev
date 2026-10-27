@@ -74,14 +74,14 @@ export function describeActivity(activity: ActivityRequest): string {
 }
 
 /** Reads a decide request body, or explains what is wrong with it. */
-export function readDecideRequest(
+export async function readDecideRequest(
   body: JsonObject,
-): { ok: true; request: DecideRequest } | { ok: false; error: string } {
+): Promise<{ ok: true; request: DecideRequest } | { ok: false; error: string }> {
   const parsed = requestSchema.safeParse(body);
   if (parsed.success) {
     const { rules, activity } = parsed.data;
     // Hash the rules as sent, not as parsed: parsing drops unknown fields and trims text.
-    return { ok: true, request: { rules, activity, rulesHash: rulesHash(body.rules) } };
+    return { ok: true, request: { rules, activity, rulesHash: await rulesHash(body.rules) } };
   }
   const issues = parsed.error.issues.map(
     (issue) => `${issue.path.join(".") || "body"}: ${issue.message}`,

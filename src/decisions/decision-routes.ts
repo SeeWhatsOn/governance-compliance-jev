@@ -25,7 +25,7 @@ export const decisionRoutes: EngineRoute[] = [
         return badRequest("Body must be JSON");
       }
       if (!isJsonObject(body)) return badRequest("Body must be a JSON object");
-      const read = readDecideRequest(body);
+      const read = await readDecideRequest(body);
       if (!read.ok) return badRequest(read.error);
       return Response.json(await decideActivity(read.request, config, deps));
     },

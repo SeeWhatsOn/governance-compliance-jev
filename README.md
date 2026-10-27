@@ -4,8 +4,6 @@ A simple demo of AI agent governance. You describe governance in plain English, 
 
 > **Names:** Clef is Cloudflare's decision model on Workers AI. It is based on the **Jev** model. A "Jev rule" here is one Clef question plus the score thresholds for Block and Review.
 
-> The full CEL-based engine stays in [compliance-engine](https://github.com/SeeWhatsOn/compliance-engine) as the production path.
-
 ## How it works
 
 ```mermaid
@@ -106,9 +104,68 @@ curl -s localhost:11434/api/ps | grep -o '"expires_at":"[^"]*"'   # a date far i
 
 Ollama's usual preload, `/api/generate`, doesn't work here: clef-flash answers "does not support generate".
 
+## Use the skill
+
+The skill has two parts, and you need both:
+
+```mermaid
+flowchart LR
+    SK["Skill: SKILL.md<br/>what Claude asks you"] -->|calls| MCP["MCP server 'gemara'<br/>gemara_schema · check_gemara · convert_gemara"]
+    MCP -->|runs| CUE[cue + Gemara schemas]
+    MCP --> RF[Rules file to paste into Sail]
+```
+
+Every option below needs this repo cloned, plus `bun install` and `brew install cue`. A marketplace plugin that skips the clone is planned in [#13](https://github.com/SeeWhatsOn/governance-compliance-jev/issues/13).
+
+| Where                   | Skill                                                        | MCP server                                                                                      |
+| ----------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Claude Code, here       | Loads on its own (`.claude/skills/gemara`)                   | Loads on its own (`.mcp.json`); approve it the first time                                       |
+| Claude Code, any folder | `ln -s "$PWD/src/write-rules/skill" ~/.claude/skills/gemara` | `claude mcp add --scope user gemara -- bun "$PWD/src/write-rules/mcp-tool/start-mcp-server.ts"` |
+| Claude Desktop          | Upload a zip of the skill (below)                            | Add it to `claude_desktop_config.json` (below)                                                  |
+
+Run the Claude Code commands from the repo root, so `$PWD` is this repo.
+
+### Claude Desktop
+
+1. **Skill.** Zip the skill folder: `cd src/write-rules && zip -r ~/Desktop/gemara-skill.zip skill`. In Claude Desktop, open **Settings → Capabilities**, turn on code execution if it's off, then under **Skills** upload `gemara-skill.zip`.
+2. **MCP server.** Open **Settings → Developer → Edit Config** (that's `~/Library/Application Support/Claude/claude_desktop_config.json`) and add the server. Use absolute paths: the Desktop app doesn't read your shell's `PATH`, so it can't find `bun` or `cue` on its own.
+
+   ```json
+   {
+     "mcpServers": {
+       "gemara": {
+         "command": "/Users/<you>/.bun/bin/bun",
+         "args": [
+           "/Users/<you>/path/to/governance-compliance-jev/src/write-rules/mcp-tool/start-mcp-server.ts"
+         ],
+         "env": { "PATH": "/opt/homebrew/bin:/usr/bin:/bin" }
+       }
+     }
+   }
+   ```
+
+   `which bun` and `which cue` print the paths to use. `PATH` must include the folder `cue` is in.
+
+3. Quit and reopen Claude Desktop. The `gemara` tools appear under the tools (🔨) menu.
+
+### Talk to it
+
+Type `/gemara` (Claude Code), or just describe a rule. Claude loads the skill on its own:
+
+> The AI portfolio assistant must never submit orders on its own. The Chief Investment Officer owns this.
+
+Claude then:
+
+1. Picks the Gemara documents (here a control catalog and a policy).
+2. Asks, in one list, for each required field it couldn't fill: owner, scope, the FDC3 intent, a stable id.
+3. Checks the Gemara with `check_gemara` and fixes any errors.
+4. Runs `convert_gemara` and shows the **rules file**. You paste that into the Sail extension's settings screen.
+
+The example Gemara in `src/write-rules/examples/gemara/` is a good first try: ask Claude to "convert the example control catalog and policy into a rules file".
+
 ## Use it
 
-**Step 1.** Open Claude Code in this repo. The `gemara` skill and the Gemara MCP server (`.mcp.json`) load on their own. Describe your governance and answer the questions. Its `convert_gemara` tool returns a rules file ([schema](schemas/rules-file.schema.json)) to paste into the Sail extension's settings screen.
+**Step 1.** Use [the skill](#use-the-skill) to get a rules file ([schema](schemas/rules-file.schema.json)), then paste it into the Sail extension's settings screen.
 
 **Step 2**, what the middleware calls for each agent action, with the rules from that file:
 

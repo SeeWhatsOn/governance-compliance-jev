@@ -1,5 +1,5 @@
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { registerConvertGemaraTool } from "../../rule-sets/convert-gemara-tool";
+import { registerConvertGemaraTool } from "./convert-gemara-tool";
 import { createGemaraMcpServer } from "./gemara-tool";
 
 // Starts the write-rules MCP server on stdio. stdout carries the protocol, so log to stderr only.

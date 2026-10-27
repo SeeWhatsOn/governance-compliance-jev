@@ -1,10 +1,10 @@
 import { afterEach, expect, test } from "bun:test";
-import catalog from "../write-rules/examples/gemara/min-ctl-006-control-catalog.json" with { type: "json" };
-import policy from "../write-rules/examples/gemara/min-ctl-006-policy.json" with { type: "json" };
-import { closeClients, connect, errorsOf, textOf } from "../write-rules/mcp-tool/mcp-test-client";
-import { chatRuleId, demoRulesFile, ordersRuleId } from "../../tests/e2e/e2e-gemara.ts";
+import catalog from "../examples/gemara/min-ctl-006-control-catalog.json" with { type: "json" };
+import policy from "../examples/gemara/min-ctl-006-policy.json" with { type: "json" };
+import { closeClients, connect, errorsOf, textOf } from "./mcp-test-client";
+import { chatRuleId, demoRulesFile, ordersRuleId } from "../../../tests/e2e/e2e-gemara.ts";
 import { registerConvertGemaraTool } from "./convert-gemara-tool.ts";
-import { rulesFileSchema } from "./rules-file.ts";
+import { rulesFileSchema } from "../../rules/rules-file.ts";
 
 afterEach(closeClients);
 

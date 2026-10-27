@@ -1,5 +1,5 @@
-import { rulesFileSchema, type RulesFile } from "../../rule-sets/rules-file.ts";
-import { rulesHash, shortRulesHash } from "../../rule-sets/rules-hash.ts";
+import { rulesFileSchema, type RulesFile } from "../../rules/rules-file.ts";
+import { rulesHash, shortRulesHash } from "../../rules/rules-hash.ts";
 import { errorMessage } from "../error-message.ts";
 import type { SailExtensionStorage } from "../sail-contract.ts";
 import { readRuleSets, writeRuleSets, type SettingsResult } from "../stored-settings.ts";

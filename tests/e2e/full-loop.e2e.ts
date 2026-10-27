@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import type { JevRule } from "../../src/rule-sets/rule-set.ts";
+import type { JevRule } from "../../src/rules/rule-set.ts";
 import {
   actions,
   chatOnlyCatalog,

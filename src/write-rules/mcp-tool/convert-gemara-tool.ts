@@ -1,13 +1,13 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { checkGemaraDocuments } from "../write-rules/check-gemara/check-gemara";
-import { convertGemara } from "./convert-gemara.ts";
-import { suggestWatch } from "./convert-gemara-watch.ts";
-import type { JsonObject } from "./json-object.ts";
-import type { ManualRequirement } from "./rule-set.ts";
-import type { RulesFile } from "./rules-file.ts";
-import { rulesHash } from "./rules-hash.ts";
+import { checkGemaraDocuments } from "../check-gemara/check-gemara";
+import { convertGemara } from "../../rules/convert-gemara.ts";
+import { suggestWatch } from "../../rules/convert-gemara-watch.ts";
+import type { JsonObject } from "../../rules/json-object.ts";
+import type { ManualRequirement } from "../../rules/rule-set.ts";
+import type { RulesFile } from "../../rules/rules-file.ts";
+import { rulesHash } from "../../rules/rules-hash.ts";
 
 /** A rules file with the Manual requirements set aside, or why the Gemara could not become one. */
 export type RulesFileConversion =

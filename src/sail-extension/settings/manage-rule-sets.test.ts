@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { RulesFile } from "../../rule-sets/rules-file.ts";
+import type { RulesFile } from "../../rules/rules-file.ts";
 import type { SailExtensionStorage } from "../sail-contract.ts";
 import {
   addRuleSet,

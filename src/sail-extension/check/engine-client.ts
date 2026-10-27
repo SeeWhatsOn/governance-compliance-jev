@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { ActivityRequest } from "../../decisions/decide-request.ts";
 import { outcomes, type Outcome } from "../../decisions/outcome.ts";
-import type { JevRule } from "../../rule-sets/rule-set.ts";
+import type { JevRule } from "../../rules/rule-set.ts";
 import { errorMessage } from "../error-message.ts";
 import type { EngineSettings } from "../stored-settings.ts";
 

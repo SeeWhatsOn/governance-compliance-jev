@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { closeClients, connect } from "../mcp-tool/mcp-test-client";
-import { registerConvertGemaraTool } from "../../rule-sets/convert-gemara-tool";
+import { registerConvertGemaraTool } from "../mcp-tool/convert-gemara-tool";
 
 // The chat itself is not tested; this keeps the skill and the MCP server in step.
 

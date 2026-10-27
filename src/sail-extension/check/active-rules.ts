@@ -1,5 +1,5 @@
-import type { JevRule } from "../../rule-sets/rule-set.ts";
-import type { RulesFile } from "../../rule-sets/rules-file.ts";
+import type { JevRule } from "../../rules/rule-set.ts";
+import type { RulesFile } from "../../rules/rules-file.ts";
 import type { StoredRuleSets } from "../stored-settings.ts";
 import type { WatchedActivity } from "./watched-activity.ts";
 

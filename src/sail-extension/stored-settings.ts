@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { rulesFileSchema } from "../rule-sets/rules-file.ts";
+import { rulesFileSchema } from "../rules/rules-file.ts";
 import type { SailExtensionStorage } from "./sail-contract.ts";
 
 // What the settings screen writes to Sail host storage and the check reads back on every call.

@@ -1,12 +1,12 @@
 import { z } from "zod";
-import type { JsonObject } from "../rule-sets/json-object.ts";
-import type { JevRule } from "../rule-sets/rule-set.ts";
+import type { JsonObject } from "../rules/json-object.ts";
+import type { JevRule } from "../rules/rule-set.ts";
 import {
   flagDuplicateRuleIds,
   reviewAboveBlockMessage,
   reviewNotAboveBlock,
-} from "../rule-sets/rule-checks.ts";
-import { rulesHash } from "../rule-sets/rules-hash.ts";
+} from "../rules/rule-checks.ts";
+import { rulesHash } from "../rules/rules-hash.ts";
 
 // The body of POST /decide: the rules to run and one FDC3 activity the middleware intercepted.
 // The engine keeps no rules, so every check brings its own.

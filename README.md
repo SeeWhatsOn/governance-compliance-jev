@@ -190,8 +190,8 @@ E2E_ENGINE_URL=http://localhost:3000 E2E_API_KEY=dev-key bun run smoke   # E2E_A
 
 | Folder                         | What it holds                                                                                          |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `src/write-rules/`             | Step 1: Gemara skill, MCP tools (schema, check), CUE checks, examples                                  |
-| `src/rule-sets/`               | Step 2: Gemara → Jev conversion, rule shape, rules hash, rules file and `convert_gemara` tool          |
+| `src/write-rules/`             | Step 1: Gemara skill, MCP tools (schema, check, `convert_gemara`), CUE checks, examples                |
+| `src/rules/`                   | Step 2: Gemara → Jev conversion, rule shape, rules hash, rules file                                    |
 | `src/decisions/`               | Step 3: decide route, scoring, one stdout line per decision                                            |
 | `src/decisions/clef/`          | Clef adapter (Workers AI), fakes                                                                       |
 | `src/engine/`                  | Server, API-key auth, config, wiring                                                                   |

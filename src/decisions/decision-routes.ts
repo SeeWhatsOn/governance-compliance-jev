@@ -1,5 +1,5 @@
 import type { EngineRoute } from "../engine/engine-routes.ts";
-import { isJsonObject } from "../rule-sets/json-object.ts";
+import { isJsonObject } from "../rules/json-object.ts";
 import { readDecideRequest } from "./decide-request.ts";
 import { decideActivity } from "./decide.ts";
 

@@ -1,11 +1,11 @@
 import catalog from "../../src/write-rules/examples/gemara/min-ctl-006-control-catalog.json" with { type: "json" };
 import policy from "../../src/write-rules/examples/gemara/min-ctl-006-policy.json" with { type: "json" };
 import type { Decision } from "../../src/decisions/decide.ts";
-import { convertGemara } from "../../src/rule-sets/convert-gemara.ts";
-import { convertGemaraToRulesFile } from "../../src/rule-sets/convert-gemara-tool.ts";
-import type { JsonObject } from "../../src/rule-sets/json-object.ts";
-import type { JevRule } from "../../src/rule-sets/rule-set.ts";
-import type { RulesFile } from "../../src/rule-sets/rules-file.ts";
+import { convertGemara } from "../../src/rules/convert-gemara.ts";
+import { convertGemaraToRulesFile } from "../../src/write-rules/mcp-tool/convert-gemara-tool.ts";
+import type { JsonObject } from "../../src/rules/json-object.ts";
+import type { JevRule } from "../../src/rules/rule-set.ts";
+import type { RulesFile } from "../../src/rules/rules-file.ts";
 import type { E2eTarget } from "./e2e-target.ts";
 
 // Demo Gemara and calls shared by the e2e suite and the smoke script.

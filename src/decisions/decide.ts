@@ -1,5 +1,5 @@
 import type { EngineDeps } from "../engine/engine-deps.ts";
-import type { JevRule, Thresholds } from "../rule-sets/rule-set.ts";
+import type { JevRule, Thresholds } from "../rules/rule-set.ts";
 import type { DecideRequest } from "./decide-request.ts";
 import { clefFailureText, type ClefAnswer, type ClefFailure } from "./clef/clef.ts";
 import type { Outcome } from "./outcome.ts";

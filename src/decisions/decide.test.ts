@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { JevRule } from "../rule-sets/rule-set.ts";
+import type { JevRule } from "../rules/rule-set.ts";
 import { scoreDecision } from "./decide.ts";
 
 function rule(id: string): JevRule {

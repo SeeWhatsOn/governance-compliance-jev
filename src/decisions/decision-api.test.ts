@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { startTestEngine, type TestEngine } from "../engine/start-test-engine.ts";
-import type { JevRule } from "../rule-sets/rule-set.ts";
+import type { JevRule } from "../rules/rule-set.ts";
 import { createFakeClef, type FakeClefOptions } from "./clef/fake-clef.ts";
 import type { Decision } from "./decide.ts";
 

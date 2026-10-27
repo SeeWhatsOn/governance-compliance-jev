@@ -19,6 +19,7 @@ flowchart LR
     C --> T[Thresholds per rule<br/>worst wins, in code]
     T --> O[Approve / Review / Block<br/>rule + score]
     O --> L[(Decision log)]
+    E[Engine] -->|GET /sail-extension/index.js, ui.js| SX[Sail extension<br/>loaded by FDC3 Sail]
 ```
 
 | Step        | In                 | Out                          | Where                          |
@@ -102,6 +103,26 @@ curl -X POST localhost:3000/engines/desk-1/rule-sets/<ruleSetId>/decide \
 | `POST /engines/{id}/rule-sets/{uuid}/decide` | Decide on one FDC3 action          |
 | `GET /engines/{id}/decisions/{decisionId}`   | Read a logged decision             |
 | `GET /health`                                | Status, no key needed              |
+| `GET /sail-extension/index.js`, `ui.js`      | Sail extension bundles, no key     |
+
+### Run inside FDC3 Sail
+
+The engine bundles and serves a [Sail extension](https://github.com/finos/FDC3-Sail/pull/396) at startup. The files are public (CORS `*`, `text/javascript`) because `import()` can't send an API key; they hold code, not rules.
+
+```mermaid
+flowchart LR
+    L[SAIL_EXTENSION_URLS] -->|"import()" in Node and browser| I[engine /sail-extension/index.js]
+    I -->|getUIExtensions| U[engine /sail-extension/ui.js]
+    U -->|mount| P[Sail settings panel]
+```
+
+`SAIL_EXTENSION_URLS` is a hard-coded list in Sail's source, not an env var. Add the engine's core URL to it in `packages/sail-v2-web/src/extensions.ts` (for sail-one, `EXTENSION_URLS` in `packages/sail-one/src/extensions.ts`):
+
+```ts
+"http://localhost:3000/sail-extension/index.js",
+```
+
+Start the engine before Sail: v2-web loads extensions once, when its server starts. So far the extension only shows a placeholder in Sail's settings; the check and the real settings screen come next.
 
 ### Testing
 
@@ -132,6 +153,7 @@ E2E_ENGINE_URL=http://localhost:3000/engines/desk-1 E2E_API_KEY=dev-key bun run 
 | `src/decisions/`      | Step 3: decide route, scoring, decision log                                          |
 | `src/decisions/clef/` | Clef adapter (Workers AI), fakes                                                     |
 | `src/engine/`         | Server, API-key auth, config, wiring                                                 |
+| `src/sail-extension/` | FDC3 Sail extension (core + settings UI), copied Sail contract, bundling routes      |
 | `schemas/`            | Vendored Gemara v1.6.0 CUE schemas                                                   |
 | `docs/`               | Demo plan; spec and ADRs from the full compliance-engine                             |
 | `tests/e2e/`          | End-to-end run against the real Clef                                                 |

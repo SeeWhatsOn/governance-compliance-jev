@@ -1,14 +1,8 @@
 import { z } from "zod";
-import {
-  flagDuplicateRuleIds,
-  reviewAboveBlockMessage,
-  reviewNotAboveBlock,
-} from "./rule-checks.ts";
+import { flagDuplicateRuleIds, ruleSchema, thresholdsSchema } from "./rule-set.ts";
 
 // The rules file: what the Gemara skill hands back and the user pastes into the Sail settings screen.
 // `schemas/rules-file.schema.json` is generated from this schema, so both sides share one contract.
-
-const score = z.number().min(0).max(1);
 
 /** The zod schema for a rules file. Its rules are the `JevRule`s that `POST /decide` takes. */
 export const rulesFileSchema = z
@@ -30,15 +24,11 @@ export const rulesFileSchema = z
       ),
     rules: z
       .array(
-        z
-          .object({
-            id: z.string().min(1).describe("Gemara assessment requirement id"),
-            controlId: z.string().min(1),
-            question: z.string().min(1).describe("The question Clef scores 0 to 1"),
-            thresholds: z
-              .object({ block: score, review: score })
+        // Strict, unlike `POST /decide`, which drops unknown fields.
+        ruleSchema
+          .extend({
+            thresholds: thresholdsSchema
               .strict()
-              .refine(reviewNotAboveBlock, reviewAboveBlockMessage)
               .describe("Scores at or above which the rule gives Block or Review"),
           })
           .strict(),

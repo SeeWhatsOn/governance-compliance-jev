@@ -1,11 +1,6 @@
 import { z } from "zod";
-import type { JsonObject } from "../rules/json-object.ts";
-import type { JevRule } from "../rules/rule-set.ts";
-import {
-  flagDuplicateRuleIds,
-  reviewAboveBlockMessage,
-  reviewNotAboveBlock,
-} from "../rules/rule-checks.ts";
+import { isJsonObject, type JsonObject } from "../rules/json-object.ts";
+import { flagDuplicateRuleIds, ruleSchema, type JevRule } from "../rules/rule-set.ts";
 import { rulesHash } from "../rules/rules-hash.ts";
 
 // The body of POST /decide: the rules to run and one FDC3 activity the middleware intercepted.
@@ -28,35 +23,27 @@ const activitySchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("broadcast"), ...common }),
 ]);
 
-const score = z.number().min(0).max(1);
+/** One FDC3 activity to decide on: a raised intent (with optional target app) or a broadcast. */
+export type ActivityRequest = z.infer<typeof activitySchema>;
 
-const ruleSchema = z.object({
-  id: z.string().trim().min(1),
-  controlId: z.string().trim().min(1),
-  question: z.string().trim().min(1),
-  thresholds: z
-    .object({ block: score, review: score })
-    .refine(reviewNotAboveBlock, reviewAboveBlockMessage),
-});
+// The engine trims rule text before checking it, so blank text is refused; the rules file keeps
+// text as pasted.
+function trimRuleText(rule: unknown): unknown {
+  if (!isJsonObject(rule)) return rule;
+  const trimmed = { ...rule };
+  for (const key of ["id", "controlId", "question"]) {
+    const value = rule[key];
+    if (typeof value === "string") trimmed[key] = value.trim();
+  }
+  return trimmed;
+}
 
 const rulesSchema = z
-  .array(ruleSchema)
+  .array(z.preprocess(trimRuleText, ruleSchema))
   .min(1, "send at least one rule")
   .superRefine(flagDuplicateRuleIds);
 
 const requestSchema = z.object({ rules: rulesSchema, activity: activitySchema });
-
-/** One FDC3 activity to decide on: a raised intent (with optional target app) or a broadcast. */
-export type ActivityRequest =
-  | {
-      kind: "raiseIntent";
-      sourceAppId: string;
-      intent: string;
-      targetAppId?: string;
-      context: unknown;
-      correlationId: string;
-    }
-  | { kind: "broadcast"; sourceAppId: string; context: unknown; correlationId: string };
 
 /** A checked decide request: the rules, what they hash to as sent, and the activity. */
 export type DecideRequest = { rules: JevRule[]; rulesHash: string; activity: ActivityRequest };

@@ -101,6 +101,6 @@ export async function decideActivity(
   };
   // The engine keeps nothing: one JSON line on stdout per decision is the record, for the host's log
   // collector to keep.
-  console.log(JSON.stringify(decision));
+  deps.log(JSON.stringify(decision));
   return decision;
 }

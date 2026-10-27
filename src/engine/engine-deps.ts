@@ -4,4 +4,6 @@ import type { Clef } from "../decisions/clef/clef.ts";
 export type EngineDeps = {
   /** Scores each rule's question for an action; the fake in tests, Workers AI in production. */
   clef: Clef;
+  /** Writes one decision line; `console.log` (stdout) in production, silent in tests. */
+  log: (line: string) => void;
 };

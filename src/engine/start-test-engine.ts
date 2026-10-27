@@ -48,6 +48,8 @@ export async function startTestEngine(options: TestEngineOptions = {}): Promise<
   const deps: EngineDeps = {
     // A fake with no scores: every rule goes to Review unless the test sets scores.
     clef: depOverrides?.clef ?? createFakeClef().clef,
+    // Silent unless the test listens, so test output isn't full of decision lines.
+    log: depOverrides?.log ?? (() => {}),
   };
   const server = startEngine({ config, deps, routes });
   const baseUrl = server.url.origin;

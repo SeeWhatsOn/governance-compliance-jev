@@ -1,4 +1,4 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { startTestEngine, type TestEngine } from "../engine/start-test-engine.ts";
 import type { JevRule } from "../rule-sets/rule-set.ts";
 import { createFakeClef, type FakeClefOptions } from "./clef/fake-clef.ts";
@@ -115,23 +115,22 @@ test("Clef down means Review, with the reason in the decision", async () => {
   });
 });
 
-test("every decision is written to stdout as one JSON line, the same decision the caller gets", async () => {
-  await engineWithClef({ scores: { [ruleId]: 0.94 } });
-  const log = spyOn(console, "log").mockImplementation(() => {});
+test("every decision is written to the log (stdout in production) as one JSON line, the same decision the caller gets", async () => {
+  const lines: string[] = [];
+  engine = await startTestEngine({
+    deps: {
+      clef: createFakeClef({ scores: { [ruleId]: 0.94 } }).clef,
+      log: (line) => lines.push(line),
+    },
+  });
 
-  try {
-    const decision = (await (
-      await decide({ rules: [ordersRule], activity: submitOrders })
-    ).json()) as Decision;
+  const decision = (await (
+    await decide({ rules: [ordersRule], activity: submitOrders })
+  ).json()) as Decision;
 
-    expect(log).toHaveBeenCalledTimes(1);
-    const [line] = log.mock.calls[0] ?? [];
-    expect(typeof line).toBe("string");
-    expect(String(line)).not.toContain("\n");
-    expect(JSON.parse(String(line))).toEqual(decision);
-  } finally {
-    log.mockRestore();
-  }
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).not.toContain("\n");
+  expect(JSON.parse(lines[0]!)).toEqual(decision);
 });
 
 test("the engine keeps no decisions: there is no route to read one back", async () => {

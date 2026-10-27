@@ -8,5 +8,5 @@ import type { EngineEnv } from "./engine-config.ts";
 export function depsFromEnv(env: EngineEnv): { deps: EngineDeps; warnings: string[] } {
   // The Workers AI Clef when Cloudflare credentials are set; otherwise every decision is Review.
   const { clef, warning } = clefFromEnv(env);
-  return { deps: { clef }, warnings: warning ? [warning] : [] };
+  return { deps: { clef, log: console.log }, warnings: warning ? [warning] : [] };
 }

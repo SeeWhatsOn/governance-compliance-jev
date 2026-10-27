@@ -1,4 +1,5 @@
 import { isJsonObject, type JsonObject } from "./json-object.ts";
+import { objects, text, typeOf } from "./read-gemara.ts";
 import type { RulesFile } from "./rules-file.ts";
 
 // Suggests which agent actions a rules file should watch. Gemara has no FDC3 fields, so this reads
@@ -60,16 +61,4 @@ function acceptedValues(policy: JsonObject): string[] {
 
 function unique(values: readonly string[]): string[] {
   return [...new Set(values)];
-}
-
-function typeOf(doc: JsonObject): unknown {
-  return isJsonObject(doc.metadata) ? doc.metadata.type : undefined;
-}
-
-function objects(value: unknown): JsonObject[] {
-  return Array.isArray(value) ? value.filter(isJsonObject) : [];
-}
-
-function text(value: unknown): string {
-  return typeof value === "string" ? value : "";
 }

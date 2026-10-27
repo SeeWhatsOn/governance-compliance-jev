@@ -1,3 +1,4 @@
+import { errorMessage } from "../error-message.ts";
 import type { BlockReason } from "./block-reply.ts";
 import type { EngineVerdict } from "./engine-client.ts";
 import type { SailExtensionContext } from "../sail-contract.ts";
@@ -67,7 +68,6 @@ export async function settleVerdict(
     const note = answer.note?.trim() ? ` ${answer.note.trim()}` : "";
     return block(ruleId, score, `${message} Blocked in review.${note}`);
   } catch (error) {
-    const why = error instanceof Error ? error.message : String(error);
-    return block(ruleId, score, `${message} Blocked: review failed (${why}).`);
+    return block(ruleId, score, `${message} Blocked: review failed (${errorMessage(error)}).`);
   }
 }

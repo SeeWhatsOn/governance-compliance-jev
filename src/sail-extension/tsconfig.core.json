@@ -13,6 +13,7 @@
     "sail-contract.ts",
     "stored-settings.ts",
     "extension-id.ts",
+    "error-message.ts",
     "check/*.ts"
   ],
   "exclude": ["**/*.test.ts", "check/check-test-harness.ts"]

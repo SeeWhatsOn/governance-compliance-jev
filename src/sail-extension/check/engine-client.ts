@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ActivityRequest } from "../../decisions/decide-request.ts";
 import type { JevRule } from "../../rule-sets/rule-set.ts";
+import { errorMessage } from "../error-message.ts";
 import type { EngineSettings } from "../stored-settings.ts";
 
 // The check's one call to the engine, `POST /engines/{id}/decide`. Anything short of a readable
@@ -60,10 +61,6 @@ async function refusal(res: Response): Promise<EngineVerdict> {
   return review(`Engine error: HTTP ${res.status}.`);
 }
 
-function describe(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 /** Asks the engine to decide, or returns Review with the reason it couldn't. */
 export async function askEngine(call: DecideCall): Promise<EngineVerdict> {
   if (!call.settings) return review("No engine ID or API key in the settings.");
@@ -80,7 +77,7 @@ export async function askEngine(call: DecideCall): Promise<EngineVerdict> {
     if (!res.ok) return await refusal(res);
     body = await res.json();
   } catch (error) {
-    return review(`Engine unreachable: ${describe(error)}.`);
+    return review(`Engine unreachable: ${errorMessage(error)}.`);
   }
   const parsed = decisionSchema.safeParse(body);
   if (!parsed.success) return review("Engine reply was not a decision.");

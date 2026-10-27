@@ -1,5 +1,6 @@
 import { rulesFileSchema, type RulesFile } from "../../rule-sets/rules-file.ts";
 import { rulesHash, shortRulesHash } from "../../rule-sets/rules-hash.ts";
+import { errorMessage } from "../error-message.ts";
 import type { SailExtensionStorage } from "../sail-contract.ts";
 import { readRuleSets, writeRuleSets } from "../stored-settings.ts";
 
@@ -82,8 +83,7 @@ function parseRulesFile(
   try {
     json = JSON.parse(text);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    return { ok: false, errors: [`This isn't valid JSON: ${reason}`] };
+    return { ok: false, errors: [`This isn't valid JSON: ${errorMessage(error)}`] };
   }
   const result = rulesFileSchema.safeParse(json);
   if (!result.success) {

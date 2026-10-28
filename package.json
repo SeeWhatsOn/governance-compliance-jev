@@ -9,6 +9,7 @@
     "start": "bun index.ts",
     "mcp": "bun src/write-rules/mcp-tool/start-mcp-server.ts",
     "schema": "bun src/rules/write-rules-file-schema.ts",
+    "build:plugin": "bun src/write-rules/mcp-tool/build-plugin-server.ts",
     "typecheck": "bun check && bun check -p src/sail-extension/tsconfig.core.json",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",

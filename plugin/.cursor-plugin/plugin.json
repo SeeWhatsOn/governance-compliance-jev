@@ -1,0 +1,16 @@
+{
+  "name": "ten-factor",
+  "displayName": "Ten Factor Governance",
+  "version": "0.1.0",
+  "description": "Write agent governance with the Ten Factor framework, save it as Gemara, and get a Jev rules file for Sail.",
+  "author": { "name": "SeeWhatsOn" },
+  "homepage": "https://github.com/SeeWhatsOn/governance-compliance-jev",
+  "repository": "https://github.com/SeeWhatsOn/governance-compliance-jev",
+  "keywords": ["governance", "gemara", "fdc3", "sail", "compliance"],
+  "mcpServers": {
+    "gemara": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server/mcp-server.js"]
+    }
+  }
+}

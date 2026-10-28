@@ -1,6 +1,6 @@
 # governance-compliance-jev
 
-A simple demo of AI agent governance. You describe governance in plain English, a skill turns it into Gemara, the Gemara is converted to Jev rules, and middleware sends each agent action with those rules to the engine to get **Allow**, **Review** or **Block**, plus which rule fired. The engine is stateless: no rules, no database. No CEL.
+A simple demo of AI agent governance. You describe governance in plain English, a skill interviews you with the Ten Factor framework and saves it as Gemara, the Gemara is converted to Jev rules, and middleware sends each agent action with those rules to the engine to get **Allow**, **Review** or **Block**, plus which rule fired. The engine is stateless: no rules, no database. No CEL.
 
 > **Names:** Clef is Cloudflare's decision model on Workers AI. It is based on the **Jev** model. A "Jev rule" here is one Clef question plus the score thresholds for Block and Review.
 
@@ -8,7 +8,7 @@ A simple demo of AI agent governance. You describe governance in plain English, 
 
 ```mermaid
 flowchart LR
-    U([User]) -->|plain English| S1[1. Gemara skill<br/>asks for every required field]
+    U([User]) -->|plain English| S1[1. Ten Factor skill<br/>interviews the owner]
     S1 -->|checked Gemara<br/>one or more docs| S2[2. Convert<br/>to Jev rules]
     S2 --> R[(Rules<br/>kept by the middleware)]
     M([Middleware<br/>FDC3 action]) --> S3[3. POST /decide<br/>rules + action]
@@ -22,7 +22,7 @@ flowchart LR
 
 | Step        | In                  | Out                          | Where                          |
 | ----------- | ------------------- | ---------------------------- | ------------------------------ |
-| 1. Describe | Plain English       | Checked Gemara, any doc type | Claude + Gemara skill          |
+| 1. Describe | Plain English       | Checked Gemara, any doc type | Claude + `ten-factor` plugin   |
 | 2. Convert  | Gemara docs         | Jev rules                    | Plain code, no LLM             |
 | 3. Decide   | FDC3 action + rules | Outcome, rule id, score      | Engine asks Clef, code decides |
 
@@ -31,6 +31,7 @@ flowchart LR
 | Layer                  | Choice                                               |
 | ---------------------- | ---------------------------------------------------- |
 | Runtime, server, tests | [Bun](https://bun.com) (`Bun.serve`, `bun test`)     |
+| Plugin MCP server      | Node, one file bundled by Bun                        |
 | Language               | Strict TypeScript                                    |
 | Governance format      | Gemara v1.6.0, validated with the official `cue` CLI |
 | Rule format            | Jev rules: Clef questions + thresholds (JSON)        |
@@ -57,18 +58,20 @@ bun start   # optional: CLEF_URL=http://localhost:11434/v1/systemone bun start
 
 ## Folder map
 
-| Folder                         | What it holds                                                                                          |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `src/write-rules/`             | Step 1: Gemara skill, MCP tools (schema, check, `convert_gemara`), CUE checks, examples                |
-| `src/rules/`                   | Step 2: Gemara → Jev conversion, rule shape, rules hash, rules file                                    |
-| `src/decisions/`               | Step 3: decide route, scoring, one stdout line per decision                                            |
-| `src/decisions/clef/`          | Clef adapter (Workers AI), fakes                                                                       |
-| `src/engine/`                  | Server, API-key auth, config, wiring                                                                   |
-| `src/sail-extension/`          | FDC3 Sail extension: core and settings entries, copied Sail contract, stored settings, bundling routes |
-| `src/sail-extension/check/`    | The governance check behind `wrapServer`: watched messages, engine call, review, block reply           |
-| `src/sail-extension/settings/` | The settings screen: React components and rule set changes                                             |
-| `schemas/`                     | Vendored Gemara v1.6.0 CUE schemas; `rules-file.schema.json`, the rules file Sail takes                |
-| `tests/e2e/`                   | End-to-end run against the real Clef                                                                   |
+| Folder                               | What it holds                                                                                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `plugin/`                            | The `ten-factor` plugin: `governance` skill, Gemara CUE schemas, built MCP server                      |
+| `.claude-plugin/`, `.cursor-plugin/` | Marketplace files for Claude and Cursor; both list `plugin/`                                           |
+| `src/write-rules/`                   | Step 1: MCP server source (schema, check, `convert_gemara`), CUE checks, plugin build, examples        |
+| `src/rules/`                         | Step 2: Gemara → Jev conversion, rule shape, rules hash, rules file                                    |
+| `src/decisions/`                     | Step 3: decide route, scoring, one stdout line per decision                                            |
+| `src/decisions/clef/`                | Clef adapter (Workers AI), fakes                                                                       |
+| `src/engine/`                        | Server, API-key auth, config, wiring                                                                   |
+| `src/sail-extension/`                | FDC3 Sail extension: core and settings entries, copied Sail contract, stored settings, bundling routes |
+| `src/sail-extension/check/`          | The governance check behind `wrapServer`: watched messages, engine call, review, block reply           |
+| `src/sail-extension/settings/`       | The settings screen: React components and rule set changes                                             |
+| `schemas/`                           | `rules-file.schema.json`, the rules file Sail takes                                                    |
+| `tests/e2e/`                         | End-to-end run against the real Clef                                                                   |
 
 ## Run locally with Ollama
 
@@ -106,60 +109,40 @@ Ollama's usual preload, `/api/generate`, doesn't work here: clef-flash answers "
 
 ## Use the skill
 
-The skill has two parts, and you need both:
+The `ten-factor` plugin holds the `governance` skill and the MCP server it calls:
 
 ```mermaid
 flowchart LR
-    SK["Skill: SKILL.md<br/>what Claude asks you"] -->|calls| MCP["MCP server 'gemara'<br/>gemara_schema · check_gemara · convert_gemara"]
-    MCP -->|runs| CUE[cue + Gemara schemas]
+    SK["Skill: governance<br/>the Ten Factor interview"] -->|calls| MCP["MCP server 'gemara' (Node)<br/>gemara_schema · check_gemara · convert_gemara"]
+    MCP -->|runs| CUE[cue + Gemara schemas<br/>inside the plugin]
     MCP --> RF[Rules file to paste into Sail]
 ```
 
-Every option below needs this repo cloned, plus `bun install` and `brew install cue`. A marketplace plugin that skips the clone is planned in [#13](https://github.com/SeeWhatsOn/governance-compliance-jev/issues/13).
+Needs [Node](https://nodejs.org) 18 or later and `brew install cue` on the machine. If the app can't find `cue` (GUI apps often lack the Homebrew `PATH`), set `CUE_BIN` to its path.
 
-| Where                   | Skill                                                        | MCP server                                                                                      |
-| ----------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Claude Code, here       | Loads on its own (`.claude/skills/gemara`)                   | Loads on its own (`.mcp.json`); approve it the first time                                       |
-| Claude Code, any folder | `ln -s "$PWD/src/write-rules/skill" ~/.claude/skills/gemara` | `claude mcp add --scope user gemara -- bun "$PWD/src/write-rules/mcp-tool/start-mcp-server.ts"` |
-| Claude Desktop          | Upload a zip of the skill (below)                            | Add it to `claude_desktop_config.json` (below)                                                  |
+| Where                | Install                                                                                                                                    | Skill                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
+| Claude Code          | `/plugin marketplace add SeeWhatsOn/governance-compliance-jev`, then `/plugin install ten-factor@ten-factor`                               | `/ten-factor:governance` |
+| Claude Desktop       | **Customize → Plugins**, add the GitHub marketplace `SeeWhatsOn/governance-compliance-jev`, install `ten-factor`                           | loads on its own         |
+| Cursor               | **Customize → From GitHub Repository** → `SeeWhatsOn/governance-compliance-jev`. Or copy `plugin/` to `~/.cursor/plugins/local/ten-factor` | `/governance`            |
+| Working on this repo | Nothing: the skill loads from `.claude/skills/governance` and the server from `.mcp.json` (approve it the first time)                      | `/governance`            |
 
-Run the Claude Code commands from the repo root, so `$PWD` is this repo.
-
-### Claude Desktop
-
-1. **Skill.** Zip the skill folder: `cd src/write-rules && zip -r ~/Desktop/gemara-skill.zip skill`. In Claude Desktop, open **Settings → Capabilities**, turn on code execution if it's off, then under **Skills** upload `gemara-skill.zip`.
-2. **MCP server.** Open **Settings → Developer → Edit Config** (that's `~/Library/Application Support/Claude/claude_desktop_config.json`) and add the server. Use absolute paths: the Desktop app doesn't read your shell's `PATH`, so it can't find `bun` or `cue` on its own.
-
-   ```json
-   {
-     "mcpServers": {
-       "gemara": {
-         "command": "/Users/<you>/.bun/bin/bun",
-         "args": [
-           "/Users/<you>/path/to/governance-compliance-jev/src/write-rules/mcp-tool/start-mcp-server.ts"
-         ],
-         "env": { "PATH": "/opt/homebrew/bin:/usr/bin:/bin" }
-       }
-     }
-   }
-   ```
-
-   `which bun` and `which cue` print the paths to use. `PATH` must include the folder `cue` is in.
-
-3. Quit and reopen Claude Desktop. The `gemara` tools appear under the tools (🔨) menu.
+- **Claude Code 2.1.275 or later** can do it in one step: `/plugin install ten-factor --marketplace SeeWhatsOn/governance-compliance-jev`. Without a GitHub SSH key, set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` first.
+- **Claude Desktop:** the skill works everywhere, but the MCP tools only load in Cowork sessions that run on your machine. Chat ignores local MCP servers; a `.mcpb` extension for Chat is planned in [#14](https://github.com/SeeWhatsOn/governance-compliance-jev/issues/14).
+- **Updates:** the plugin has a `version`, so installs only update when it is bumped in both `plugin/*/plugin.json` files.
 
 ### Talk to it
 
-Type `/gemara` (Claude Code), or just describe a rule. Claude loads the skill on its own:
+Type `/ten-factor:governance` (in this repo, `/governance`), or just describe a rule. Claude loads the skill on its own:
 
 > The AI portfolio assistant must never submit orders on its own. The Chief Investment Officer owns this.
 
 Claude then:
 
-1. Picks the Gemara documents (here a control catalog and a policy).
-2. Asks, in one list, for each required field it couldn't fill: owner, scope, the FDC3 intent, a stable id.
+1. Interviews you with the Ten Factor fields: sensitive activity, one accountable owner, scope, testable requirements, policy values, dependencies, guidance and a stable id. A vague requirement gets "tighten it or mark it manual".
+2. Maps your answers to Gemara (here a control catalog, a policy and a capability catalog) and asks for any required field still missing.
 3. Checks the Gemara with `check_gemara` and fixes any errors.
-4. Runs `convert_gemara` and shows the **rules file**. You paste that into the Sail extension's settings screen.
+4. Runs `convert_gemara` and shows the **rules file**. You paste it into the Sail extension's settings screen. When the rules watch both intents and context types, you get two files, one per rule set, because a broadcast has no intent.
 
 The example Gemara in `src/write-rules/examples/gemara/` is a good first try: ask Claude to "convert the example control catalog and policy into a rules file".
 
@@ -247,12 +230,13 @@ The `rulesHash` the engine returns and logs is the hash of the rules it was actu
 
 ## Testing
 
-| Command            | What it does                                                                             | Needs                             |
-| ------------------ | ---------------------------------------------------------------------------------------- | --------------------------------- |
-| `bun run ci`       | Format, lint, types, unit tests                                                          | `cue`                             |
-| `bun run test:e2e` | Happy paths and edge cases against the real Clef                                         | `CLEF_URL` or Cloudflare settings |
-| `bun run smoke`    | Converts the demo Gemara, runs 4 actions, prints a table, exits 1 on a surprise          | same as e2e                       |
-| `bun run schema`   | Regenerates `schemas/rules-file.schema.json` after a change to `src/rules/rules-file.ts` |                                   |
+| Command                | What it does                                                                             | Needs                             |
+| ---------------------- | ---------------------------------------------------------------------------------------- | --------------------------------- |
+| `bun run ci`           | Format, lint, types, unit tests                                                          | `cue`                             |
+| `bun run test:e2e`     | Happy paths and edge cases against the real Clef                                         | `CLEF_URL` or Cloudflare settings |
+| `bun run smoke`        | Converts the demo Gemara, runs 4 actions, prints a table, exits 1 on a surprise          | same as e2e                       |
+| `bun run schema`       | Regenerates `schemas/rules-file.schema.json` after a change to `src/rules/rules-file.ts` |                                   |
+| `bun run build:plugin` | Rebuilds `plugin/server/mcp-server.js` after a server change; a test fails until you do  |                                   |
 
 Local Clef on Ollama (put `CLEF_URL` in `.env` to skip typing it):
 
@@ -286,6 +270,10 @@ E2E_ENGINE_URL=http://localhost:3000 E2E_API_KEY=dev-key bun run smoke   # E2E_A
 | An empty watch list means "any"                                                      | A set with no lists checks every watched message instead of none                                                                                                            |
 | Rule sets stored as an object keyed by id, not an array                              | sail-v2-web merges stored values, so a shorter array would bring deleted sets back                                                                                          |
 | Sail extension bundles are public with CORS `*`                                      | `import()` can't send an API key; the bundles hold code, not rules                                                                                                          |
+| One `plugin/` folder serves Claude and Cursor, listed by a marketplace file for each | Only `plugin/` is copied to users, so installs stay small; one `SKILL.md` and one server, with a manifest per tool                                                          |
+| The plugin's MCP server runs on Node, bundled into one committed file                | Claude Code, Cursor and Claude Desktop all have Node; no `package.json`, so nothing installs on the user's machine. A test fails if the bundle is out of date               |
+| Keep copied Gemara CUE schemas in the plugin, not fetched from the CUE registry      | Installs work offline, and git holds the exact schema every check uses                                                                                                      |
+| Two rules files when the watch names both intents and context types                  | A broadcast has no intent, so one set listing intents would never check broadcasts                                                                                          |
 
 ## How Gemara becomes Jev rules
 

@@ -14,8 +14,6 @@ WORKDIR /app
 COPY --from=cue /usr/bin/cue /usr/local/bin/cue
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json index.ts tsconfig.json ./
-# The vendored Gemara v1.6.0 CUE schemas: schema checks need no network at run time.
-COPY schemas ./schemas
 COPY src ./src
 
 ENV PORT=3000

@@ -43,8 +43,17 @@ const ENTRY_LIST: Partial<Record<GemaraType, string>> = {
   RiskCatalog: "risks",
 };
 
+// Lists whose hidden `_unique...Ids` check lives somewhere other than the type's entry list.
+const UNIQUE_ID_LIST: Record<string, string> = {
+  "metadata._uniqueRefIds": "metadata.mapping-references",
+  "metadata._uniqueGroupsIds": "metadata.applicability-groups",
+  _uniqueGroupIds: "groups",
+};
+
 /** Point an error raised in a hidden Gemara helper field at the field the author actually wrote. */
 export function pointAtUserField(error: SchemaError, type: GemaraType): SchemaError {
+  const duplicate = pointAtDuplicateId(error, type);
+  if (duplicate) return duplicate;
   // Gemara checks group and applicability ids in hidden helper fields such as `_groupValidation."3"`.
   const list = ENTRY_LIST[type];
   const helper = /^_(group|applicability)Validation\.([\d-]+)$/.exec(error.path);
@@ -62,4 +71,17 @@ export function pointAtUserField(error: SchemaError, type: GemaraType): SchemaEr
   if (!values) return { path, message: error.message };
   const declared = values[1]!.replaceAll('"', "").split(",").join(", ");
   return { path, message: `${values[2]} is not one of the declared ids: ${declared}` };
+}
+
+// Gemara maps each id to its index in a hidden field, so a repeated id reads
+// "conflicting values 3 and 0" at `_uniqueRefIds.<id>`. Point at the later entry instead.
+function pointAtDuplicateId(error: SchemaError, type: GemaraType): SchemaError | undefined {
+  const helper = /^((?:metadata\.)?_unique\w+Ids)\.(.+)$/.exec(error.path);
+  const indexes = /^conflicting values (\d+) and (\d+)$/.exec(error.message);
+  if (!helper || !indexes) return undefined;
+  const list = UNIQUE_ID_LIST[helper[1]!] ?? ENTRY_LIST[type];
+  if (!list) return undefined;
+  const [first, second] = [Number(indexes[1]), Number(indexes[2])].toSorted((a, b) => a - b);
+  const id = helper[2]!.replaceAll('"', "");
+  return { path: `${list}.${second}.id`, message: `"${id}" is already used by entry ${first}` };
 }

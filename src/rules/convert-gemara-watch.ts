@@ -62,3 +62,17 @@ function acceptedValues(policy: JsonObject): string[] {
 function unique(values: readonly string[]): string[] {
   return [...new Set(values)];
 }
+
+/**
+ * One rules file per kind of watched action. A broadcast has no intent, so a rule set that lists
+ * intents never matches a broadcast; when the watch names both intents and context types, the same
+ * rules go out twice, once watching each, so both kinds of action are checked.
+ */
+export function splitWatchByKind(file: RulesFile): RulesFile[] {
+  const { intents, contextTypes } = file.watch;
+  if (intents.length === 0 || contextTypes.length === 0) return [file];
+  return [
+    { ...file, name: `${file.name} (intents)`, watch: { ...file.watch, contextTypes: [] } },
+    { ...file, name: `${file.name} (context types)`, watch: { ...file.watch, intents: [] } },
+  ];
+}

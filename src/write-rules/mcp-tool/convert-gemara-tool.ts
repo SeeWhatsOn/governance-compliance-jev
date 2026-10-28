@@ -3,7 +3,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { checkGemaraDocuments } from "../check-gemara/check-gemara";
 import { convertGemara } from "../../rules/convert-gemara.ts";
-import { suggestWatch } from "../../rules/convert-gemara-watch.ts";
+import { splitWatchByKind, suggestWatch } from "../../rules/convert-gemara-watch.ts";
 import type { JsonObject } from "../../rules/json-object.ts";
 import type { ManualRequirement } from "../../rules/rule-set.ts";
 import type { RulesFile } from "../../rules/rules-file.ts";
@@ -51,7 +51,8 @@ export function registerConvertGemaraTool(server: McpServer): void {
       description:
         "Check Gemara documents (at least one ControlCatalog, optionally a Policy with its values) and convert each " +
         "assessment requirement to a Jev rule. Returns the rules file to paste into the Sail settings screen, with a " +
-        "suggested watch list, or isError with the problems to fix.",
+        "suggested watch list, or isError with the problems to fix. When the watch names both intents and context " +
+        "types it returns two rules files, one watching each, to paste as two rule sets.",
       inputSchema: convertGemaraShape,
     },
     async ({ name, documents }): Promise<CallToolResult> => {
@@ -59,14 +60,16 @@ export function registerConvertGemaraTool(server: McpServer): void {
       if (errors.length > 0) return errorResult({ errors });
       const result = await convertGemaraToRulesFile(name, documents);
       if (!result.ok) return errorResult({ error: result.error });
-      const content: CallToolResult["content"] = [
-        { type: "text", text: JSON.stringify(result.rulesFile, null, 2) },
-      ];
+      const rulesFiles = splitWatchByKind(result.rulesFile);
+      const content: CallToolResult["content"] = rulesFiles.map((file) => ({
+        type: "text",
+        text: JSON.stringify(file, null, 2),
+      }));
       if (result.manual.length > 0) {
         const ids = result.manual.map((requirement) => requirement.id).join(", ");
         content.push({ type: "text", text: `Manual, not in the rules file: ${ids}` });
       }
-      return { content, structuredContent: result.rulesFile };
+      return { content, structuredContent: { rulesFiles } };
     },
   );
 }

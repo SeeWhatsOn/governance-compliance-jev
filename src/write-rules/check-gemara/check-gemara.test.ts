@@ -26,6 +26,16 @@ describe("checkGemaraDocument", () => {
     expect(await checkGemaraDocument(activities)).toEqual([]);
   });
 
+  test("a CUE_BIN that points nowhere throws one clear error naming CUE_BIN", async () => {
+    const doc = await loadFixture("min-ctl-006-control-catalog.json");
+    process.env.CUE_BIN = "/nonexistent/cue";
+    try {
+      await expect(checkGemaraDocument(doc)).rejects.toThrow("CUE_BIN");
+    } finally {
+      delete process.env.CUE_BIN;
+    }
+  });
+
   test("a missing cue CLI throws instead of passing as a schema error", async () => {
     const doc = await loadFixture("min-ctl-006-control-catalog.json");
     const path = process.env.PATH;
@@ -48,6 +58,41 @@ describe("checkGemaraDocument", () => {
         message: '"made-up" is not declared in metadata.mapping-references',
       },
     ]);
+  });
+
+  test("two policy parameters with the same id are rejected", async () => {
+    const doc = await loadFixture("min-ctl-006-policy.json");
+    const plans = (doc.adherence as { "assessment-plans": { parameters: unknown[] }[] })[
+      "assessment-plans"
+    ];
+    plans[0]!.parameters.push({ ...(plans[0]!.parameters[0] as object), label: "Again" });
+    expect(await checkGemaraDocument(doc)).toEqual([
+      {
+        path: "adherence.assessment-plans.0.parameters.1.id",
+        message: '"blocked-intents" is already used by another parameter',
+      },
+    ]);
+  });
+
+  test("two guidance sources (mapping references) with the same id point at the second one", async () => {
+    const doc = await loadFixture("min-ctl-006-control-catalog.json");
+    const references = doc.metadata["mapping-references"] as Record<string, unknown>[];
+    const first = references[0]!;
+    references.push({ ...first, title: "Again" });
+    expect(await checkGemaraDocument(doc)).toEqual([
+      {
+        path: `metadata.mapping-references.${references.length - 1}.id`,
+        message: `"${String(first.id)}" is already used by entry 0`,
+      },
+    ]);
+  });
+
+  test("a guidance source url that isn't a URL is rejected", async () => {
+    const doc = await loadFixture("min-ctl-006-control-catalog.json");
+    const references = doc.metadata["mapping-references"] as Record<string, unknown>[];
+    references[0]!.url = "see the FINOS website";
+    const errors = await checkGemaraDocument(doc);
+    expect(errors.map((error) => error.path)).toEqual(["metadata.mapping-references.0.url"]);
   });
 
   test("a missing required field comes back as path + message", async () => {

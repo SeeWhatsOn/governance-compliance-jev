@@ -1,0 +1,20 @@
+{
+  // The extension core runs in Sail's Node server and in the browser, so it is checked without
+  // DOM or Bun types: only what both have (fetch, URL, AbortController, timers, Web Crypto).
+  // WebWorker gives those globals without `document` or `HTMLElement`.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "WebWorker"],
+    "types": [],
+    "jsx": "preserve"
+  },
+  "include": [
+    "index.ts",
+    "sail-contract.ts",
+    "stored-settings.ts",
+    "extension-id.ts",
+    "error-message.ts",
+    "check/*.ts"
+  ],
+  "exclude": ["**/*.test.ts", "check/check-test-harness.ts"]
+}

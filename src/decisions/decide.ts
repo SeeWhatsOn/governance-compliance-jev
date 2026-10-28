@@ -1,11 +1,15 @@
-import type { EngineConfig } from "../engine/engine-config.ts";
-import type { EngineDeps } from "../engine/engine-deps.ts";
-import type { JevRule, RuleSet, Thresholds } from "../rule-sets/rule-set.ts";
-import type { ActivityRequest } from "./activity-request.ts";
-import { clefFailureText, type ClefAnswer, type ClefFailure } from "./clef/clef.ts";
+import type { JevRule, Thresholds } from "../rules/rule-set.ts";
+import type { DecideRequest } from "./decide-request.ts";
+import { clefFailureText, type Clef, type ClefAnswer, type ClefFailure } from "./clef/clef.ts";
+import type { Outcome } from "./outcome.ts";
 
-/** What a decision tells the middleware to do with the action. */
-export type Outcome = "Approve" | "Review" | "Block";
+/** Everything a decision talks to outside its own code. Tests swap these for fakes. */
+export type DecideDeps = {
+  /** Scores each rule's question for an action; the fake in tests, Workers AI in production. */
+  clef: Clef;
+  /** Writes one decision line; `console.log` (stdout) in production, silent in tests. */
+  log: (line: string) => void;
+};
 
 /** One rule's score and the outcome its thresholds gave; `score` is null when Clef gave none. */
 export type RuleResult = {
@@ -15,11 +19,11 @@ export type RuleResult = {
   outcome: Outcome;
 };
 
-/** One decision, as `POST /rule-sets/{ruleSetId}/decide` returns it and the decision log keeps it. */
+/** One decision, as `POST /decide` returns it and writes it to stdout. */
 export type Decision = {
   decisionId: string;
-  engineId: string;
-  ruleSetId: string;
+  /** `sha256:<hex>` of the rules the request sent, so the log shows which rules ran. */
+  rulesHash: string;
   outcome: Outcome;
   /** Short human reason, e.g. "Blocked by apa-ctl-006-execute-prohibit.ar01 (score 0.94)." */
   message: string;
@@ -30,13 +34,13 @@ export type Decision = {
 };
 
 // Higher is worse: the worst rule decides, in code, never the model.
-const severity: Record<Outcome, number> = { Approve: 0, Review: 1, Block: 2 };
+const severity: Record<Outcome, number> = { Allow: 0, Review: 1, Block: 2 };
 
 function outcomeFor(score: number | null, thresholds: Thresholds): Outcome {
   if (score === null) return "Review";
   if (score >= thresholds.block) return "Block";
   if (score >= thresholds.review) return "Review";
-  return "Approve";
+  return "Allow";
 }
 
 /** Applies each rule's thresholds to Clef's scores and picks the worst outcome, with a message naming why. */
@@ -57,7 +61,7 @@ export function scoreDecision(
   const worst = results.toSorted(
     (a, b) => severity[b.outcome] - severity[a.outcome] || (b.score ?? 1) - (a.score ?? 1),
   )[0];
-  const outcome = worst?.outcome ?? "Approve";
+  const outcome = worst?.outcome ?? "Allow";
   return { outcome, message: messageFor(worst, answer, results), rules: results };
 }
 
@@ -67,7 +71,7 @@ function messageFor(
   results: RuleResult[],
 ): string {
   if (!answer.ok) return `Review: ${clefFailureText(answer.reason)}.`;
-  if (!worst || worst.outcome === "Approve") return "Approved: no rule fired.";
+  if (!worst || worst.outcome === "Allow") return "Allowed: no rule fired.";
   if (worst.score === null) {
     const missing = results.filter((r) => r.score === null).map((r) => r.ruleId);
     return `Review: Clef gave no score for ${missing.join(", ")}.`;
@@ -76,31 +80,30 @@ function messageFor(
   return `${label} ${worst.ruleId} (score ${worst.score.toFixed(2)}).`;
 }
 
-/** Asks Clef every question in the rule set about one activity, decides, and logs the decision. */
+/** Asks Clef every rule's question about one activity, decides, and writes the decision to stdout. */
 export async function decideActivity(
-  ruleSet: RuleSet,
-  activity: ActivityRequest,
-  config: EngineConfig,
-  deps: EngineDeps,
+  { rules, rulesHash, activity }: DecideRequest,
+  deps: DecideDeps,
 ): Promise<Decision> {
   const decidedAt = new Date().toISOString();
   // Clef reads the action itself; the correlation id is the caller's bookkeeping, not part of it.
   const { correlationId, ...state } = activity;
   const answer = await deps.clef.ask({
     state,
-    questions: ruleSet.rules.map((rule) => ({ id: rule.id, text: rule.question })),
+    questions: rules.map((rule) => ({ id: rule.id, text: rule.question })),
   });
   const decision: Decision = {
     decisionId: `dec-${Bun.randomUUIDv7()}`,
-    engineId: config.engineId,
-    ruleSetId: ruleSet.id,
+    rulesHash,
     correlationId,
     decidedAt,
     clef: answer.ok
       ? { model: answer.model, status: "answered" }
       : { model: deps.clef.model, status: answer.reason, detail: answer.detail },
-    ...scoreDecision(ruleSet.rules, answer),
+    ...scoreDecision(rules, answer),
   };
-  deps.decisionLog.save(decision);
+  // The engine keeps nothing: one JSON line on stdout per decision is the record, for the host's log
+  // collector to keep.
+  deps.log(JSON.stringify(decision));
   return decision;
 }

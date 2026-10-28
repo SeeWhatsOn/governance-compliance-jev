@@ -1,31 +1,23 @@
-# Fly.io deploy for one engine (see docs/adr/0006-host-on-fly.md and README "Deploy").
-# Secrets (ENGINE_API_KEYS, model and backup keys) are set with `fly secrets set`, never here.
+# Fly.io deploy for one engine (see README "Design decisions").
+# Secrets (ENGINE_API_KEY, model keys) are set with `fly secrets set`, never here.
+# The engine is stateless (README "Design decisions"): no volume, nothing to back up.
 app = "compliance-engine"
 primary_region = "lhr"
 
 [build]
 
 [env]
-ENGINE_ID = "desk-1"
 PORT = "3000"
-ENGINE_DB_PATH = "/data/compliance-engine.sqlite"
-LITESTREAM_PATH = "compliance-engine"
-LITESTREAM_REGION = "auto"
-
-# The SQLite rule store and evaluation logs live here, not in the image, so they survive restarts.
-[mounts]
-source = "engine_data"
-destination = "/data"
 
 [http_service]
 internal_port = 3000
 force_https = true
-# Always on: one machine owns the volume and the SQLite file, so it must never scale to zero or to two.
+# Always on, so a check never waits on a cold start.
 auto_stop_machines = "off"
 auto_start_machines = false
 min_machines_running = 1
 
-# /health is public and shows only a status; it fails when the engine can't read its database.
+# /health is public: status, version and Clef model only.
 [[http_service.checks]]
 grace_period = "10s"
 interval = "30s"

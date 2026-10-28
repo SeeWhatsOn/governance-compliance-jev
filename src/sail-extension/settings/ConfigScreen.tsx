@@ -1,0 +1,155 @@
+import { startTransition, Suspense, use, useState } from "react";
+import { ErrorList } from "./ErrorList.tsx";
+import {
+  addRuleSet,
+  deleteRuleSet,
+  editRuleSet,
+  setRuleSetEnabled,
+  type ChangeResult,
+} from "./manage-rule-sets.ts";
+import { RuleSetCard } from "./RuleSetCard.tsx";
+import { useSettingsChange } from "./use-settings-change.ts";
+import type { SailExtensionConfigProps, SailExtensionStorage } from "../sail-contract.ts";
+import {
+  readEngineSettings,
+  readRuleSets,
+  saveEngineSettings,
+  type EngineSettings,
+  type StoredRuleSets,
+} from "../stored-settings.ts";
+
+type Settings = { sets: StoredRuleSets; engine: EngineSettings };
+
+async function loadSettings(storage: SailExtensionStorage): Promise<Settings> {
+  const [sets, engine] = await Promise.all([readRuleSets(storage), readEngineSettings(storage)]);
+  return { sets, engine };
+}
+
+// This file is bundled into `ui.js`, so its URL is the engine's. The check calls the same engine.
+const engineOrigin = new URL(import.meta.url).origin;
+
+/** Sail's settings screen for the governance extension. Everything shown is read from `storage`. */
+export function ConfigScreen({ storage }: SailExtensionConfigProps) {
+  // Storage is the only state that matters, so each change reloads it rather than patching a copy.
+  // The promise lives here, above the Suspense boundary, so suspending never re-creates it.
+  const [settings, setSettings] = useState(() => loadSettings(storage));
+  const reload = () => startTransition(() => setSettings(loadSettings(storage)));
+  return (
+    <div style={styles.screen}>
+      <Suspense fallback={<p>Loading governance settings…</p>}>
+        <SettingsPanel settings={settings} storage={storage} reload={reload} />
+      </Suspense>
+    </div>
+  );
+}
+
+type PanelProps = {
+  settings: Promise<Settings>;
+  storage: SailExtensionStorage;
+  reload: () => void;
+};
+
+function SettingsPanel({ settings, storage, reload }: PanelProps) {
+  const { sets, engine } = use(settings);
+
+  // Runs a change, then re-reads storage so the screen shows what was actually saved.
+  async function change(result: Promise<ChangeResult>): Promise<ChangeResult> {
+    const done = await result;
+    if (done.ok) reload();
+    return done;
+  }
+
+  return (
+    <>
+      <EngineSection saved={engine} storage={storage} reload={reload} />
+      <section>
+        <h3>Rule sets</h3>
+        {Object.keys(sets).length === 0 ? (
+          <p>No rule sets yet. Paste a rules file from the Gemara skill below.</p>
+        ) : (
+          <ul style={styles.list}>
+            {Object.values(sets).map((set) => (
+              <RuleSetCard
+                key={set.id}
+                set={set}
+                onToggle={(enabled) => change(setRuleSetEnabled(storage, set.id, enabled))}
+                onSave={(text) => change(editRuleSet(storage, set.id, text))}
+                onDelete={() => change(deleteRuleSet(storage, set.id))}
+              />
+            ))}
+          </ul>
+        )}
+        <PasteSection add={(text) => change(addRuleSet(storage, text))} />
+      </section>
+    </>
+  );
+}
+
+type EngineSectionProps = {
+  saved: EngineSettings;
+  storage: SailExtensionStorage;
+  reload: () => void;
+};
+
+function EngineSection({ saved, storage, reload }: EngineSectionProps) {
+  const [apiKey, setApiKey] = useState(saved.apiKey);
+  const [savedNote, setSavedNote] = useState(false);
+
+  async function save() {
+    setSavedNote(false);
+    await saveEngineSettings(storage, { apiKey });
+    setSavedNote(true);
+    reload();
+  }
+
+  return (
+    <section>
+      <h3>Engine</h3>
+      <p style={styles.hint}>Engine URL: {engineOrigin}</p>
+      <label style={styles.field}>
+        API key (leave blank if the engine has none)
+        <input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} />
+      </label>
+      <button type="button" onClick={() => void save()}>
+        Save engine settings
+      </button>
+      {savedNote && <span style={styles.hint}> Saved.</span>}
+    </section>
+  );
+}
+
+function PasteSection({ add }: { add: (text: string) => Promise<ChangeResult> }) {
+  const [text, setText] = useState("");
+  const { errors, run } = useSettingsChange();
+
+  return (
+    <div style={{ marginTop: 16 }}>
+      <label style={styles.field}>
+        Paste a rules file
+        <textarea
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          rows={8}
+          placeholder='{ "name": "…", "rulesHash": "sha256:…", "watch": { … }, "rules": [ … ] }'
+          style={styles.textarea}
+        />
+      </label>
+      <button
+        type="button"
+        disabled={text.trim() === ""}
+        onClick={() => void run(add(text), () => setText(""))}
+      >
+        Add rule set
+      </button>
+      <ErrorList errors={errors} />
+    </div>
+  );
+}
+
+const styles = {
+  screen: { fontFamily: "system-ui, sans-serif", fontSize: 14, maxWidth: 720 },
+  field: { display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 },
+  hint: { opacity: 0.7 },
+  list: { display: "flex", flexDirection: "column", gap: 8, padding: 0 },
+  textarea: { width: "100%", boxSizing: "border-box", fontFamily: "monospace" },
+} as const;

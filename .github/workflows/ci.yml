@@ -23,7 +23,5 @@ jobs:
           cue version
 
       - run: bun install --frozen-lockfile
-      - run: bun run format:check
-      - run: bun run lint
-      - run: bun run typecheck
-      - run: bun run test
+      # Format, lint, type check and unit tests: the same script the pre-commit hook runs.
+      - run: bun run ci

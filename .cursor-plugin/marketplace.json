@@ -1,0 +1,11 @@
+{
+  "name": "ten-factor",
+  "owner": { "name": "SeeWhatsOn" },
+  "plugins": [
+    {
+      "name": "ten-factor",
+      "source": "plugin",
+      "description": "Write agent governance with the Ten Factor framework, save it as Gemara, and get a Jev rules file for Sail."
+    }
+  ]
+}
